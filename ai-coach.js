@@ -1,4 +1,4 @@
-(()=>{
+(()=>{try{
 const $=s=>document.querySelector(s);
 const style=document.createElement('style');style.textContent=`
 #coachView .coach-hero{background:linear-gradient(135deg,#263b2a,#17231d);border:1px solid #526946}
@@ -39,4 +39,10 @@ $('#coachRefresh').addEventListener('click',build);$('#coachEnergy').addEventLis
 $('#coachPlan').addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(!b)return;const name=decodeURIComponent(b.dataset.start);window.prefillLog(name);const rows=[...document.querySelectorAll('#sets .set')];const weight=Number(b.dataset.weight),reps=Number(b.dataset.reps),sets=Number(b.dataset.sets);while(rows.length<sets){addSet();rows.push(document.querySelector('#sets .set:last-child'))}while(rows.length>sets){rows.pop().remove()}rows.forEach(row=>{const fields=row.querySelectorAll('.wheel-field');[[weight,0],[reps,1]].forEach(([value,index])=>{const f=fields[index],input=f.querySelector('input'),wheel=f.querySelector('.wheel');if(input&&wheel)setWheelValue(wheel,input,value)})});renumberSets();});
 const oldShow=window.showView;window.showView=function(id){oldShow(id);if(id==='coach')build()};
 build();
+}catch(err){
+  let view=document.getElementById('coachView');
+  if(!view){view=document.createElement('section');view.id='coachView';view.className='view';(document.querySelector('main.app')||document.body).appendChild(view);}
+  view.innerHTML='<div class="card"><h1>Coach could not start</h1><p class="lead">The Coach encountered an error while loading. Reload the app after updating.</p><pre style="white-space:pre-wrap;color:var(--danger);font-size:12px">'+String(err&&err.stack||err).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</pre></div>';
+  const nav=document.querySelector('nav');if(nav&&!nav.querySelector('[data-view="coach"]')){const b=document.createElement('button');b.dataset.view='coach';b.textContent='Coach';b.onclick=()=>window.showView('coach');nav.appendChild(b);}
+}
 })();
