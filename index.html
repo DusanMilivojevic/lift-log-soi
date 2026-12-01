@@ -126,6 +126,7 @@ function update(){if(!measured)return;if(back.classList.contains('hidden')){back
 const pin=window.scrollY>=threshold-(10+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('padding-top'))||0));
 if(pin){spacer.style.height=back.offsetHeight+'px';spacer.style.marginBottom='14px';back.classList.add('is-fixed')}else{back.classList.remove('is-fixed');spacer.style.height='0px';spacer.style.marginBottom='0px'}}
 window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',measure);
+let wasHidden=back.classList.contains('hidden');new MutationObserver(()=>{const hidden=back.classList.contains('hidden');if(hidden!==wasHidden){wasHidden=hidden;if(hidden)update();else requestAnimationFrame(measure)}}).observe(back,{attributes:true,attributeFilter:['class']});
 if('ResizeObserver'in window)new ResizeObserver(measure).observe(back);
 measure();setTimeout(measure,250);
 })();
