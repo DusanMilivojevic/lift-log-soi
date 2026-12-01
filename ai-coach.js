@@ -40,7 +40,7 @@ $('#coachPlan').addEventListener('click',e=>{const b=e.target.closest('[data-sta
 const oldShow=window.showView;window.showView=function(id){oldShow(id);if(id==='coach')build()};
 build();
 }catch(err){
-  let view=document.getElementById('coachView');
+  let view=document.getElementById('coach');
   if(!view){view=document.createElement('section');view.id='coach';view.className='view';(document.querySelector('main.app')||document.body).appendChild(view);}
   view.innerHTML='<div class="card"><h1>Coach could not start</h1><p class="lead">The Coach encountered an error while loading. Reload the app after updating.</p><pre style="white-space:pre-wrap;color:var(--danger);font-size:12px">'+String(err&&err.stack||err).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</pre></div>';
   const nav=document.querySelector('nav');if(nav&&!nav.querySelector('[data-view="coach"]')){const b=document.createElement('button');b.dataset.view='coach';b.textContent='Coach';b.onclick=()=>window.showView('coach');nav.appendChild(b);}
