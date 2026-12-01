@@ -1,4 +1,4 @@
-const CACHE="lift-log-soi-v21";
+const CACHE="lift-log-soi-v22";
 const APP_SHELL=new URL("./",self.registration.scope).href;
 const PRECACHE=[APP_SHELL,new URL("manifest.webmanifest",self.registration.scope).href,new URL("exercise-form-sprite.png",self.registration.scope).href,new URL("coaching.js?v=2",self.registration.scope).href,new URL("ai-coach.js?v=3",self.registration.scope).href,new URL("stopwatch-fix.js?v=1",self.registration.scope).href];
 
