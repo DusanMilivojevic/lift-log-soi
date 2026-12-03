@@ -549,19 +549,6 @@ input:focus,select:focus,textarea:focus{
 }
 
 
-/* Workout wheel reliability: native vertical scrolling with independent values per set. */
-.wheel-field.open{touch-action:pan-y!important}
-.wheel-field.open .wheel{
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
-  touch-action:pan-y!important;
-  -webkit-overflow-scrolling:touch!important;
-  overscroll-behavior-y:contain;
-  scroll-snap-type:y mandatory!important;
-  scrollbar-width:none;
-}
-.wheel-field.open .wheel-option{flex:0 0 36px;scroll-snap-align:center}
-.wheel-field.open .wheel-spacer{flex:0 0 72px}
 #routineStickyBar{
   position:sticky;
   top:0;
