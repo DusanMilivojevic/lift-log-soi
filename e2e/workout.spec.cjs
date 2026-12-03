@@ -86,3 +86,27 @@ test("Coach remembers readiness and shows a usable training plan", async ({ page
   expect(saved.soreness).toBe("moderate");
   expect(saved.soreArea).toBe("chest");
 });
+
+test("offline Ask Coach opens and answers from saved local workout history", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("lift-log-soi-v2", JSON.stringify({
+    logs: [
+      { exercise: "Bench Press", date: "2026-12-02", sets: [
+        { weight: 135, reps: 10 }, { weight: 135, reps: 9 }, { weight: 135, reps: 8 }
+      ] }
+    ],
+    custom: [], checks: [], exerciseOverrides: {}
+  })));
+  const launcher = page.getByRole("button", { name: "Ask Coach" });
+  await expect(launcher).toBeVisible();
+  await launcher.click();
+  const dialog = page.getByRole("dialog", { name: "Ask Coach" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(".ac-result")).toContainText("Last workout");
+  await dialog.getByRole("button", { name: "Which lifts are stalling?" }).click();
+  await expect(dialog.locator(".ac-result")).toContainText("No clear plateau found");
+  const input = dialog.getByRole("textbox", { name: "Ask Coach a question" });
+  await input.fill("How did I do last session?");
+  await dialog.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(dialog.locator(".ac-result")).toContainText("135 lb × 10");
+});
