@@ -15,7 +15,7 @@ const launcher=document.createElement("button");launcher.id="askCoachLauncher";l
 const logs=()=>{try{const d=JSON.parse(localStorage.getItem("lift-log-soi-v2")||"{}");return Array.isArray(d.logs)?d.logs:[]}catch(_){return[]}};
 const names=()=>{try{return typeof allExercises==="function"?allExercises().map(x=>x.name):[]}catch(_){return[]}};
 const context=()=>document.querySelector("#log.view.active")?"log":document.querySelector("#progress.view.active")?"progress":"overview";
-const exercise=()=>context()==="log"?document.querySelector("#logExercise")?.value||null:context()==="progress"?document.querySelector("#progressDetail")?.dataset.focus||null:null;
+const exercise=()=>context()==="log"?document.querySelector("#logExercise")?.value||null:context()==="progress"?document.querySelector("#progressDetail")?.dataset.focus||document.querySelector("#progressDetail select")?.value||null:null;
 const engine=window.LiftLogAskCoach;if(!engine)throw Error("Ask Coach engine missing");
 let overlay=null,last=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
