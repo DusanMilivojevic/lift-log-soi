@@ -1,0 +1,12 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {assessExercise,chooseWorkout}=require("../coach-engine.js");
+const exercise={name:"Chest press",workout:"Chest",sets:3,reps:10,weight:80};
+const session=(date,reps,weight=80)=>({date,sets:reps.map(r=>({weight,reps:r}))});
+test("starts from the exercise plan when no history exists",()=>{const r=assessExercise(exercise,[]);assert.equal(r.weight,80);assert.equal(r.reps,10);assert.equal(r.sets,3)});
+test("adds reps after one successful session but does not jump load",()=>{const r=assessExercise(exercise,[session("2026-12-02",[10,10,10])]);assert.equal(r.weight,80);assert.equal(r.reps,11)});
+test("increases upper-body load only after two successful sessions",()=>{const r=assessExercise(exercise,[session("2026-12-02",[10,11,10]),session("2026-11-29",[10,10,10])]);assert.equal(r.weight,82.5);assert.equal(r.status,"Increase load")});
+test("uses a larger conservative increment for squat patterns",()=>{const r=assessExercise({...exercise,name:"Squats"},[session("2026-12-02",[10,10,10]),session("2026-11-29",[10,10,10])]);assert.equal(r.weight,85)});
+test("bodyweight exercises progress by reps",()=>{const r=assessExercise({...exercise,name:"Pull ups",weight:0},[session("2026-12-02",[10,10,10],0),session("2026-11-29",[10,10,10],0)]);assert.equal(r.weight,0);assert.equal(r.reps,11)});
+test("holds load and reduces volume after a meaningful performance drop",()=>{const r=assessExercise(exercise,[session("2026-12-02",[7,7,8]),session("2026-11-29",[10,10,10])]);assert.equal(r.weight,80);assert.equal(r.sets,2);assert.equal(r.status,"Manage fatigue")});
+test("recommends the least recently trained split",()=>{const xs=[{name:"Bench",workout:"Chest"},{name:"Squat",workout:"Legs"}];const r=chooseWorkout(xs,[{workout:"Chest",date:"2026-12-02"},{workout:"Legs",date:"2026-11-28"}],["Chest","Legs"]);assert.equal(r.name,"Legs")});
