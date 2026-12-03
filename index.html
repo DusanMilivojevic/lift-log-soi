@@ -33,7 +33,7 @@
 .set .btn.danger{min-height:38px}
 @media(max-width:500px){.set{grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 28px;gap:6px}.wheel{height:180px}.wheel-option{font-size:16px}}
 </style>
-  <link rel="stylesheet" href="./design-system.css?v=12">
+  <link rel="stylesheet" href="./design-system.css?v=13">
 </head>
 <body><main class="app">
   <header><div class="brand"><div class="mark">↟</div><div>Lift Log SOI<div class="sub">stronger, one set at a time</div></div></div><div class="date" id="today"></div></header>
@@ -93,9 +93,8 @@ function loadExerciseDefaults(){let ex=exByName($('#logExercise').value);if(!ex)
 function makeWheel(kind,value){let step=kind==='weight'?5:1,max=kind==='weight'?500:50,num=Math.max(0,Number(value)||0),values=[];for(let v=0;v<=max;v+=step)values.push(v);if(!values.includes(num)){values.push(num);values.sort((a,b)=>a-b)}return '<div class="wheel-compact" role="button" tabindex="0" aria-label="Press and hold to change '+(kind==='weight'?'weight':'reps')+'">'+num+'<small>'+(kind==='weight'?'lb':'reps')+'</small></div><div class="wheel" role="listbox" aria-label="'+(kind==='weight'?'Weight in pounds':'Repetitions')+'" tabindex="0"><div class="wheel-spacer"></div>'+values.map(v=>'<div class="wheel-option'+(v===num?' selected':'')+'" role="option" aria-selected="'+(v===num)+'" data-value="'+v+'">'+v+'</div>').join('')+'<div class="wheel-spacer"></div></div><div class="wheel-hint">'+(kind==='weight'?'5 lb steps':'1 rep steps')+'</div>'}
 function openWheel(field){if(!field||field.classList.contains('open'))return;const wheel=field.querySelector('.wheel'),input=field.querySelector('input');const center=()=>{const option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===Number(input.value));if(option)wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2};const onExpand=e=>{if(e.propertyName!=='max-height')return;wheel.removeEventListener('transitionend',onExpand);center()};wheel.addEventListener('transitionend',onExpand);field.classList.add('open');requestAnimationFrame(()=>requestAnimationFrame(center))}
 function closeWheel(field){if(field){field.classList.remove('open');field.classList.remove('dragging')}}
-function setWheelValue(wheel,input,value){
- const isWeight=wheel.getAttribute('aria-label').startsWith('Weight'),step=isWeight?5:1,max=isWeight?500:50;
- const number=Math.max(0,Math.min(max,Number(value)||0));
+function applyWheelValue(wheel,input,number){
+ const isWeight=wheel.getAttribute('aria-label').startsWith('Weight');
  let option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===number);
  if(!option){
   option=document.createElement('div');option.className='wheel-option';option.setAttribute('role','option');option.dataset.value=String(number);option.textContent=String(number);option.setAttribute('aria-selected','false');
@@ -107,10 +106,25 @@ function setWheelValue(wheel,input,value){
  if(compact)compact.innerHTML=String(number)+'<small>'+(isWeight?'lb':'reps')+'</small>';
  if(wheel.parentElement.classList.contains('open'))wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2;
 }
+function setWheelValue(wheel,input,value){
+ const isWeight=wheel.getAttribute('aria-label').startsWith('Weight'),max=isWeight?500:50;
+ const number=Math.max(0,Math.min(max,Number(value)||0));
+ const sets=$('#sets');
+ if(!sets){applyWheelValue(wheel,input,number);return}
+ sets.querySelectorAll('.wheel-field').forEach(field=>{
+  const peer=field.querySelector('.wheel');
+  if(!peer||peer.getAttribute('aria-label').startsWith('Weight')!==isWeight)return;
+  applyWheelValue(peer,field.querySelector('input'),number);
+ });
+}
 function bindWheel(wheel,input){
  const field=wheel.closest('.wheel-field'),compact=field.querySelector('.wheel-compact');
- let holdTimer=null,pointerId=null,startY=0,openedByHold=false,scrollFrame=0;
+ let holdTimer=null,pointerId=null,startY=0,openedByHold=false,scrollFrame=0,collapseTimer=null;
  const clearHold=()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;pointerId=null};
+ const scheduleCollapse=()=>{
+  if(collapseTimer)clearTimeout(collapseTimer);
+  collapseTimer=setTimeout(()=>closeWheel(field),650);
+ };
  compact.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
   clearHold();pointerId=e.pointerId;startY=e.clientY;openedByHold=false;
@@ -141,13 +155,8 @@ function bindWheel(wheel,input){
     const d=Math.abs(option.offsetTop+option.offsetHeight/2-center);
     if(d<distance){distance=d;nearest=option}
    });
-   if(nearest&&Number(input.value)!==Number(nearest.dataset.value)){
-    input.value=nearest.dataset.value;
-    wheel.querySelectorAll('.wheel-option').forEach(option=>{
-     const active=option===nearest;option.classList.toggle('selected',active);option.setAttribute('aria-selected',String(active));
-    });
-    compact.innerHTML=nearest.textContent+'<small>'+(wheel.getAttribute('aria-label').startsWith('Weight')?'lb':'reps')+'</small>';
-   }
+   if(nearest)setWheelValue(wheel,input,Number(nearest.dataset.value));
+   scheduleCollapse();
   });
  },{passive:true});
  wheel.addEventListener('keydown',e=>{
@@ -157,6 +166,7 @@ function bindWheel(wheel,input){
   const max=wheel.getAttribute('aria-label').startsWith('Weight')?500:50;
   const next=e.key==='Home'?0:e.key==='End'?max:(Number(input.value)||0)+(e.key==='ArrowUp'?step:-step);
   setWheelValue(wheel,input,next);
+  scheduleCollapse();
  });
 }
 function addSet(weight='',reps=''){if(weight===''&&$('#sets').children.length){let last=$('#sets').lastElementChild?.querySelectorAll('input');if(last){weight=last[0].value;reps=last[1].value}}let n=$('#sets').children.length+1,div=document.createElement('div');div.className='set';div.innerHTML='<div class="setno">'+n+'</div><div class="wheel-field"><label>Weight (lb)</label>'+makeWheel('weight',weight)+'<input type="hidden" value="'+(Number(weight)||0)+'"></div><div class="wheel-field"><label>Reps</label>'+makeWheel('reps',reps)+'<input type="hidden" value="'+(Number(reps)||0)+'"></div><button class="btn danger" title="Remove set" aria-label="Remove set" onclick="this.parentElement.remove();renumberSets()">×</button>';$('#sets').appendChild(div);let fields=div.querySelectorAll('.wheel-field');bindWheel(fields[0].querySelector('.wheel'),fields[0].querySelector('input'));bindWheel(fields[1].querySelector('.wheel'),fields[1].querySelector('input'))}
@@ -204,4 +214,4 @@ let wasHidden=back.classList.contains('hidden');new MutationObserver(()=>{const 
 if('ResizeObserver'in window)new ResizeObserver(measure).observe(back);
 measure();setTimeout(measure,250);
 })();
-</script><script src="./coaching.js?v=2"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=1"></script><script src="./coach-engine.js?v=1"></script><script src="./ai-coach.js?v=8"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=33").catch(()=>{});</script></body></html>
+</script><script src="./coaching.js?v=2"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=1"></script><script src="./coach-engine.js?v=1"></script><script src="./ai-coach.js?v=8"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=34").catch(()=>{});</script></body></html>
