@@ -33,12 +33,10 @@ test("mobile navigation and wheel tap/keyboard/forward-set behavior work", async
   await expect(field).toHaveClass(/open/);
   await expect(wheel).toBeVisible();
 
-  const wheelBox = await wheel.boundingBox();
   const dragStart = Number(await value(rows.nth(1)));
-  await page.mouse.move(wheelBox.x + wheelBox.width / 2, wheelBox.y + 135);
-  await page.mouse.down();
-  await page.mouse.move(wheelBox.x + wheelBox.width / 2, wheelBox.y + 75, { steps: 5 });
-  await page.mouse.up();
+  await field.dispatchEvent("pointerdown", { pointerId: 7, pointerType: "touch", button: 0, clientY: 300 });
+  await field.dispatchEvent("pointermove", { pointerId: 7, pointerType: "touch", button: 0, clientY: 240 });
+  await field.dispatchEvent("pointerup", { pointerId: 7, pointerType: "touch", button: 0, clientY: 240 });
   await expect(rows.nth(1).locator(".wheel-field").first().locator("input")).toHaveValue(String(dragStart + 10));
   await expect(rows.nth(2).locator(".wheel-field").first().locator("input")).toHaveValue(String(dragStart + 10));
   await expect(rows.nth(0).locator(".wheel-field").first().locator("input")).toHaveValue(firstBefore);
