@@ -114,7 +114,7 @@ function bindWheel(wheel,input){
   if(pointerId!==null)return;
   pointerId=e.pointerId;startY=lastY=e.clientY;carry=0;wasOpen=field.classList.contains('open');held=wasOpen;
   if(wasOpen)field.classList.add('dragging');
-  try{field.setPointerCapture(e.pointerId)}catch(_){}
+  else{try{field.setPointerCapture(e.pointerId)}catch(_){}}
   if(!wasOpen)holdTimer=setTimeout(()=>{held=true;field.classList.add('dragging');openWheel(field)},260);
  });
  field.addEventListener('pointermove',e=>{
