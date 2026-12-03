@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Offline-first workout tracker",
   "scripts": {
-    "test": "node --test tests/*.test.cjs",
+    "test": "node --test tests/*.test.cjs tests/*.test.mjs",
     "check": "node --check data-tools.js && node --check coach-engine.js && node --check ai-coach.js && node --check coaching.js && node --check stopwatch-fix.js && node --check sw.js && node --check ask-coach-engine.js && node --check ask-coach.js",
     "test:e2e": "playwright test"
   },
