@@ -1,0 +1,12 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const tools=require("../data-tools.js");
+const validData={logs:[{id:1,date:"2026-12-02",exercise:"Squat",sets:[{weight:100,reps:8}],workout:"Legs",notes:""}],custom:[{name:"Cable row",workout:"Back",sets:3,reps:12,weight:40,notes:""}],checks:[{type:"Abs",date:"2026-12-02"}],exerciseOverrides:{Squat:{sets:4,weight:105}}};
+test("accepts a complete current data payload",()=>assert.equal(tools.validateData(validData).ok,true));
+test("rejects missing required collections",()=>assert.equal(tools.validateData({logs:[]}).ok,false));
+test("rejects malformed workout sets",()=>assert.equal(tools.validateData({...validData,logs:[{exercise:"Squat",sets:[{weight:"heavy",reps:8}]}]}).ok,false));
+test("rejects malformed custom exercises",()=>assert.equal(tools.validateData({...validData,custom:[{name:"Curl"}]}).ok,false));
+test("rejects malformed exercise overrides",()=>assert.equal(tools.validateData({...validData,exerciseOverrides:[]}).ok,false));
+test("creates and validates a versioned backup",()=>{const backup=tools.makeBackup(validData,"forest",{elapsedMs:10,startedAt:null},new Date("2026-12-02T12:00:00Z"));const result=tools.validateBackup(backup);assert.equal(result.ok,true);assert.equal(result.backup.data.logs.length,1);assert.equal(result.backup.version,1)});
+test("rejects unknown backup format and version",()=>{assert.equal(tools.validateBackup({...tools.makeBackup(validData),version:99}).ok,false);assert.equal(tools.validateBackup({format:"other",version:1,data:validData}).ok,false)});
+test("does not mutate source data",()=>{const before=JSON.stringify(validData);tools.makeBackup(validData);assert.equal(JSON.stringify(validData),before)});
