@@ -33,7 +33,7 @@
         (log.workout!==undefined&&!validText(log.workout,80,true,true))||
         (log.notes!==undefined&&!validText(log.notes,2000))||
         !log.sets.every(s=>isObject(s)&&Number.isFinite(Number(s.weight))&&Number(s.weight)>=0&&Number(s.weight)<=2000&&Number.isInteger(Number(s.reps))&&Number(s.reps)>=0&&Number(s.reps)<=1000))
-      )return{ok:false,error:"A workout entry is invalid or contains unsafe text. Nothing was imported."};
+      return{ok:false,error:"A workout entry is invalid or contains unsafe text. Nothing was imported."};
     }
     if(!data.custom.every(x=>isObject(x)&&validText(x.name,120,true)&&validText(x.workout,80,true,true)&&validPlan(x)))
       return{ok:false,error:"A custom exercise entry is invalid or contains unsafe text. Nothing was imported."};
