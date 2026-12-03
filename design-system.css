@@ -547,3 +547,34 @@ input:focus,select:focus,textarea:focus{
 @media(prefers-reduced-motion:reduce){
   .card,.exercise,.workout,.btn,button{transition:none!important}
 }
+
+
+/* Workout wheel reliability: native vertical scrolling with independent values per set. */
+.wheel-field.open{touch-action:pan-y!important}
+.wheel-field.open .wheel{
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  touch-action:pan-y!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain;
+  scroll-snap-type:y mandatory!important;
+  scrollbar-width:none;
+}
+.wheel-field.open .wheel-option{flex:0 0 36px;scroll-snap-align:center}
+.wheel-field.open .wheel-spacer{flex:0 0 72px}
+#routineStickyBar{
+  position:sticky;
+  top:0;
+  z-index:900;
+  isolation:isolate;
+  scroll-margin-top:0;
+}
+@media(max-width:780px){
+  #routineStickyBar{
+    padding-top:calc(8px + env(safe-area-inset-top));
+    padding-bottom:9px;
+    z-index:900;
+  }
+  #routineFilters{touch-action:pan-x;overscroll-behavior-x:contain}
+  .wheel-field.open .wheel{height:180px;max-height:180px}
+}
