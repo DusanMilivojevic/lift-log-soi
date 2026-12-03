@@ -28,8 +28,23 @@ test("mobile navigation and wheel tap/keyboard/forward-set behavior work", async
   await expect(rows.nth(2).locator(".wheel-field").first().locator("input")).toHaveValue(String(secondBefore + 5));
 
   await secondCompact.click();
-  await expect(rows.nth(1).locator(".wheel-field").first()).toHaveClass(/open/);
-  await expect(rows.nth(1).locator(".wheel-field").first().locator(".wheel")).toBeVisible();
+  const field = rows.nth(1).locator(".wheel-field").first();
+  const wheel = field.locator(".wheel");
+  await expect(field).toHaveClass(/open/);
+  await expect(wheel).toBeVisible();
+
+  const wheelBox = await wheel.boundingBox();
+  const dragStart = Number(await value(rows.nth(1)));
+  await page.mouse.move(wheelBox.x + wheelBox.width / 2, wheelBox.y + 135);
+  await page.mouse.down();
+  await page.mouse.move(wheelBox.x + wheelBox.width / 2, wheelBox.y + 75, { steps: 5 });
+  await page.mouse.up();
+  await expect(rows.nth(1).locator(".wheel-field").first().locator("input")).toHaveValue(String(dragStart + 10));
+  await expect(rows.nth(2).locator(".wheel-field").first().locator("input")).toHaveValue(String(dragStart + 10));
+  await expect(rows.nth(0).locator(".wheel-field").first().locator("input")).toHaveValue(firstBefore);
+
+  await wheel.locator(".wheel-option.selected").click();
+  await expect(field).not.toHaveClass(/open/);
 });
 
 test("a completed workout is saved and appears in progress history", async ({ page }) => {
@@ -46,6 +61,7 @@ test("a completed workout is saved and appears in progress history", async ({ pa
   })).toBe(1);
   await page.locator("nav button[data-view='progress']").click();
   await expect(page.locator("#recentLogs .log-item")).toHaveCount(1);
+  await expect(page.locator("#progressDetail")).not.toContainText("undefined");
 });
 
 test("malicious backup text is rejected without changing local workout data", async ({ page }) => {
