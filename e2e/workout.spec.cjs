@@ -115,7 +115,7 @@ test("Ask Coach handles overview questions and asks for a lift before prescribin
   await page.goto("/");
   await page.evaluate(() => localStorage.setItem("lift-log-soi-v2", JSON.stringify({
     logs: [
-      { exercise: "Bench Press", date: "2026-12-02", sets: [{ weight: 135, reps: 10 }, { weight: 135, reps: 9 }] },
+      { exercise: "Chest press", date: "2026-12-02", sets: [{ weight: 135, reps: 10 }, { weight: 135, reps: 9 }] },
       { exercise: "Squats", date: "2026-12-02", sets: [{ weight: 185, reps: 8 }, { weight: 185, reps: 8 }] }
     ],
     custom: [], checks: [], exerciseOverrides: {}
@@ -125,12 +125,12 @@ test("Ask Coach handles overview questions and asks for a lift before prescribin
   const input = dialog.getByRole("textbox", { name: "Ask Coach a question" });
   await input.fill("How did I do last session?");
   await dialog.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(dialog.locator(".ac-result")).toContainText("Bench Press");
+  await expect(dialog.locator(".ac-result")).toContainText("Chest press");
   await expect(dialog.locator(".ac-result")).toContainText("Squats");
   await input.fill("What weight should I use today?");
   await dialog.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(dialog.locator(".ac-result")).toContainText("Which exercise?");
-  await input.fill("What weight should I use today for Bench Press?");
+  await input.fill("What weight should I use today for Chest press?");
   await dialog.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(dialog.locator(".ac-result")).toContainText("Target weight");
 });
