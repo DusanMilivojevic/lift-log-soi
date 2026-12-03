@@ -10,3 +10,6 @@ test("uses a larger conservative increment for squat patterns",()=>{const r=asse
 test("bodyweight exercises progress by reps",()=>{const r=assessExercise({...exercise,name:"Pull ups",weight:0},[session("2026-12-02",[10,10,10],0),session("2026-11-29",[10,10,10],0)]);assert.equal(r.weight,0);assert.equal(r.reps,11)});
 test("holds load and reduces volume after a meaningful performance drop",()=>{const r=assessExercise(exercise,[session("2026-12-02",[7,7,8]),session("2026-11-29",[10,10,10])]);assert.equal(r.weight,80);assert.equal(r.sets,2);assert.equal(r.status,"Manage fatigue")});
 test("recommends the least recently trained split",()=>{const xs=[{name:"Bench",workout:"Chest"},{name:"Squat",workout:"Legs"}];const r=chooseWorkout(xs,[{workout:"Chest",date:"2026-12-02"},{workout:"Legs",date:"2026-11-28"}],["Chest","Legs"]);assert.equal(r.name,"Legs")});
+
+test("calibrates above an outdated plan when recent sets used more weight",()=>{const r=assessExercise(exercise,[session("2026-12-02",[10,10,10],100),session("2026-11-29",[10,10,10],95)]);assert.equal(r.weight,102.5)});
+test("does not lower the target below the load actually used after a missed target",()=>{const r=assessExercise(exercise,[session("2026-12-02",[8,8,7],100)]);assert.equal(r.weight,100);assert.equal(r.status,"Repeat and build")});
