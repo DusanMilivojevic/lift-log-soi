@@ -205,7 +205,7 @@ nav button[data-view="coach"]:not(.active){border:1px solid color-mix(in srgb,va
 /* Workout group switcher: styled as the matching top dock to the bottom navigation. */
 #routineStickyBar{
   position:sticky;
-  top:0;
+  top:8px;
   z-index:950;
   display:flex;
   align-items:center;
