@@ -30,7 +30,8 @@
   }
   function download(){
     const data=JSON.parse(localStorage.getItem(DATA_KEY)||'{"logs":[],"custom":[],"checks":[]}');
-    const backup=makeBackup(data,localStorage.getItem(THEME_KEY)||"forest",JSON.parse(localStorage.getItem(TIMER_KEY)||"null"));
+    let timer=null;try{timer=JSON.parse(localStorage.getItem(TIMER_KEY)||"null")}catch(_){timer=null}
+    const backup=makeBackup(data,localStorage.getItem(THEME_KEY)||"forest",timer);
     const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="lift-log-backup-"+new Date().toISOString().slice(0,10)+".json";
@@ -47,7 +48,7 @@
       if(!confirm("Restore "+count+" exercise logs from this backup? This replaces the workout data currently on this device. Export your current data first if you want to keep it."))return;
       localStorage.setItem(DATA_KEY,JSON.stringify(checked.backup.data));
       if(["forest","ocean","sunset","purple"].includes(checked.backup.theme))localStorage.setItem(THEME_KEY,checked.backup.theme);
-      if(checked.backup.timer)localStorage.setItem(TIMER_KEY,JSON.stringify(checked.backup.timer));
+      if(checked.backup.timer)localStorage.setItem(TIMER_KEY,JSON.stringify(checked.backup.timer));else localStorage.removeItem(TIMER_KEY);
       location.reload();
     };
     reader.readAsText(file);
