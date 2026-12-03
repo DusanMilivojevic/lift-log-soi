@@ -1,6 +1,6 @@
-const CACHE="lift-log-soi-v41";
+const CACHE="lift-log-soi-v42";
 const APP_SHELL=new URL("./",self.registration.scope).href;
-const PRECACHE=[APP_SHELL,new URL("manifest.webmanifest",self.registration.scope).href,new URL("exercise-form-sprite.png",self.registration.scope).href,new URL("coaching.js?v=2",self.registration.scope).href,new URL("data-tools.js?v=1",self.registration.scope).href,new URL("coach-engine.js?v=1",self.registration.scope).href,new URL("ai-coach.js?v=8",self.registration.scope).href,new URL("design-system.css?v=9",self.registration.scope).href,new URL("stopwatch-fix.js?v=1",self.registration.scope).href];
+const PRECACHE=[APP_SHELL,new URL("manifest.webmanifest",self.registration.scope).href,new URL("exercise-form-sprite.png",self.registration.scope).href,new URL("coaching.js?v=2",self.registration.scope).href,new URL("data-tools.js?v=1",self.registration.scope).href,new URL("coach-engine.js?v=1",self.registration.scope).href,new URL("ai-coach.js?v=8",self.registration.scope).href,new URL("design-system.css?v=10",self.registration.scope).href,new URL("stopwatch-fix.js?v=1",self.registration.scope).href];
 
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PRECACHE)));self.skipWaiting();});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
@@ -11,7 +11,7 @@ async function enhancedPage(response){
   let enhanced=html;
   if(!enhanced.includes('coaching.js'))enhanced=enhanced.replace('</body>','<script src="./coaching.js?v=2"></script></body>');
   if(!enhanced.includes('stopwatch-fix.js'))enhanced=enhanced.replace('</body>','<script src="./stopwatch-fix.js?v=1"></script></body>');
-  if(!enhanced.includes('ai-coach.js'))enhanced=enhanced.replace('</body>','<script src="./ai-coach.js?v=7"></script></body>');
+  if(!enhanced.includes('ai-coach.js'))enhanced=enhanced.replace('</body>','<script src="./ai-coach.js?v=8"></script></body>');
   return new Response(enhanced,{status:response.status,statusText:response.statusText,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'}});
 }
 

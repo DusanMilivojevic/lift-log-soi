@@ -15,3 +15,7 @@ test("calibrates above an outdated plan when recent sets used more weight",()=>{
 test("does not lower the target below the load actually used after a missed target",()=>{const r=assessExercise(exercise,[session("2026-12-02",[8,8,7],100)]);assert.equal(r.weight,100);assert.equal(r.status,"Repeat and build")});
 
 test("does not add a set when a one-set exercise needs fatigue adjustment",()=>{const one={...exercise,sets:1};const r=assessExercise(one,[session("2026-12-02",[7]),session("2026-11-29",[10])]);assert.equal(r.sets,1)});
+
+test("does not count two logs on the same date as two successful sessions",()=>{const r=assessExercise(exercise,[session("2026-12-02",[10,10,10]),session("2026-12-02",[10,10,10])]);assert.equal(r.weight,80);assert.equal(r.reps,11);assert.equal(r.status,"Build reps");assert.equal(r.history,1)});
+test("combines same-day partial logs before assessing a session",()=>{const r=assessExercise(exercise,[session("2026-12-02",[10,10]),session("2026-12-02",[10])]);assert.equal(r.reps,11);assert.equal(r.history,1)});
+test("still increases load after two successful sessions on different dates",()=>{const r=assessExercise(exercise,[session("2026-12-02",[10,10,10]),session("2026-12-01",[10,10,10])]);assert.equal(r.weight,82.5);assert.equal(r.status,"Increase load")});

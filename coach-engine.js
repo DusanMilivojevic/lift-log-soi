@@ -8,7 +8,15 @@
  const completed=log=>(log&&Array.isArray(log.sets)?log.sets:[]).filter(s=>Number(s.reps)>0&&Number.isFinite(Number(s.weight)));
  function assessExercise(ex,history){
   const targetWeight=Math.max(0,Number(ex.weight)||0),targetReps=Math.max(1,Number(ex.reps)||10),targetSets=Math.max(1,Number(ex.sets)||3);
-  const sessions=(Array.isArray(history)?history:[]).filter(x=>x&&Array.isArray(x.sets)).slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  const rawSessions=(Array.isArray(history)?history:[]).filter(x=>x&&Array.isArray(x.sets));
+  // A second log for the same exercise on the same calendar day is still one training session.
+  const byDate=new Map();
+  rawSessions.forEach((log,index)=>{
+   const key=log.date?String(log.date):"__undated_"+index;
+   if(!byDate.has(key))byDate.set(key,{...log,sets:[]});
+   byDate.get(key).sets.push(...log.sets);
+  });
+  const sessions=[...byDate.values()].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
   const latest=completed(sessions[0]),previous=completed(sessions[1]);
   const observedLoad=latest.length?Math.min(...latest.map(x=>Math.max(0,Number(x.weight)||0))):targetWeight;
   const workingWeight=Number.isFinite(observedLoad)?observedLoad:targetWeight;
