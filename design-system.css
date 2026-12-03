@@ -196,3 +196,15 @@ nav button[data-view="coach"]:not(.active){border:1px solid color-mix(in srgb,va
   }
   nav button{min-height:48px}
 }
+
+
+/* Keep the muscle-group filters visible while browsing the workout list. */
+#routineFilters{
+  position:sticky;
+  top:env(safe-area-inset-top, 0px);
+  z-index:90;
+  background:var(--bg);
+  padding:10px 0;
+  margin:0 0 14px;
+  border-bottom:1px solid var(--stroke-soft);
+}
