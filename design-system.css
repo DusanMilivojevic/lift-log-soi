@@ -173,3 +173,26 @@ nav button[data-view="coach"]:not(.active){border:1px solid color-mix(in srgb,va
   .set .wheel-compact{min-height:44px;font-size:17px}
   .set .btn.danger{width:36px;min-width:36px}
 }
+
+
+/* Mobile navigation dock: flush to the viewport bottom, not a floating pill. */
+@media(max-width:780px){
+  .app{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  nav{
+    position:fixed;
+    z-index:1000;
+    left:0;
+    right:0;
+    bottom:0;
+    width:100%;
+    margin:0;
+    padding:7px 10px calc(7px + env(safe-area-inset-bottom));
+    border-radius:18px 18px 0 0;
+    border-left:0;
+    border-right:0;
+    border-bottom:0;
+    box-shadow:0 -8px 28px rgba(0,0,0,.32);
+    background:rgba(20,28,24,.98);
+  }
+  nav button{min-height:48px}
+}
