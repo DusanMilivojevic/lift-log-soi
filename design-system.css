@@ -96,7 +96,6 @@ nav button[data-view="coach"]:not(.active){border:1px solid color-mix(in srgb,va
 }
 @media(max-width:380px){nav button{font-size:10px}.app{padding-left:12px;padding-right:12px}.card{padding:14px}}
 
-
 /* Workout logger: compact, thumb-friendly set rows. Keep the hold-to-open wheel interaction. */
 .set-column-head,.set{
   display:grid;
@@ -174,7 +173,6 @@ nav button[data-view="coach"]:not(.active){border:1px solid color-mix(in srgb,va
   .set .btn.danger{width:36px;min-width:36px}
 }
 
-
 /* Mobile navigation dock: flush to the viewport bottom, not a floating pill. */
 @media(max-width:780px){
   .app{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
@@ -197,30 +195,8 @@ nav button[data-view="coach"]:not(.active){border:1px solid color-mix(in srgb,va
   nav button{min-height:48px}
 }
 
-
-
-
-
-
 /* Workout group switcher: styled as the matching top dock to the bottom navigation. */
-#routineStickyBar{
-  position:sticky;
-  top:8px;
-  z-index:950;
-  display:flex;
-  align-items:center;
-  gap:8px;
-  min-width:0;
-  margin:0 0 18px;
-  padding:9px 10px;
-  background:rgba(20,28,24,.98);
-  border:1px solid var(--stroke-soft);
-  border-top:0;
-  border-radius:0 0 18px 18px;
-  box-shadow:0 8px 28px rgba(0,0,0,.28);
-  -webkit-backdrop-filter:blur(18px);
-  backdrop-filter:blur(18px);
-}
+
 #routineFilters{
   display:flex;
   flex:1 1 auto;
@@ -275,30 +251,14 @@ nav button[data-view="coach"]:not(.active){border:1px solid color-mix(in srgb,va
 .routine-back-btn:active{transform:scale(.96);background:var(--panel2)}
 body:has(#routine.view.active) #backButton{display:none!important}
 @media(max-width:780px){
-  #routineStickyBar{
-    width:100vw;
-    margin:0 0 16px calc(50% - 50vw);
-    padding:calc(8px + env(safe-area-inset-top)) 10px 8px;
-    border-left:0;
-    border-right:0;
-    border-radius:0 0 18px 18px;
-  }
+  
   #routineFilters{gap:5px}
   #routineFilters button{min-height:46px;padding:10px 12px;font-size:12px}
   .routine-back-btn{flex-basis:46px;width:46px;min-width:46px;min-height:46px}
 }
 
-
 /* Lift Log mobile refinement — coordinated workout dock and touch controls. */
-#routineStickyBar{
-  top:0;
-  gap:10px;
-  padding:10px 12px;
-  border-top:1px solid var(--stroke-soft);
-  border-radius:0 0 20px 20px;
-  background:color-mix(in srgb,var(--bg) 88%,transparent);
-  box-shadow:0 10px 30px rgba(0,0,0,.24);
-}
+
 #routineFilters{scroll-padding-inline:12px;overscroll-behavior-inline:contain}
 #routineFilters button{min-height:44px;padding-inline:15px;transition:background .18s ease,color .18s ease,transform .18s ease}
 #routineFilters button:active{transform:scale(.97)}
@@ -340,12 +300,7 @@ body:has(#routine.view.active) #backButton{display:none!important}
 .wheel-field:focus-within .wheel-compact,.wheel-field.dragging .wheel-compact{outline:2px solid color-mix(in srgb,var(--lime) 55%,transparent);outline-offset:2px}
 button:focus-visible,[role="button"]:focus-visible,[tabindex="0"]:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 @media(max-width:780px){
-  #routineStickyBar{
-    width:100vw;
-    margin:0 0 16px calc(50% - 50vw);
-    padding:calc(8px + env(safe-area-inset-top)) 10px 9px;
-    gap:8px;
-  }
+  
   #routineFilters{gap:5px}
   #routineFilters button{min-height:44px;padding:9px 12px;font-size:12px}
   .routine-back-btn{flex-basis:44px;width:44px;min-width:44px;min-height:44px}
@@ -356,7 +311,6 @@ button:focus-visible,[role="button"]:focus-visible,[tabindex="0"]:focus-visible{
   html{scroll-behavior:auto}
   #routineFilters button,.routine-back-btn{transition:none}
 }
-
 
 /* Visual refresh v11 — presentation-only layer.
    Keeps existing theme selection, workout markup, controls and local data intact. */
@@ -495,11 +449,7 @@ body:before{
 }
 .theme-option{background:linear-gradient(145deg,var(--panel2),var(--panel))}
 .theme-option.active{background:color-mix(in srgb,var(--lime) 12%,var(--panel2))}
-#routineStickyBar{
-  background:color-mix(in srgb,var(--bg) 88%,transparent);
-  border-color:color-mix(in srgb,var(--line) 78%,transparent);
-  box-shadow:0 12px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.035);
-}
+
 .routine-back-btn{background:linear-gradient(145deg,var(--panel2),var(--panel))}
 nav{
   background:color-mix(in srgb,var(--panel) 88%,transparent);
@@ -536,10 +486,7 @@ input:focus,select:focus,textarea:focus{
     backdrop-filter:blur(22px) saturate(145%);
   }
   nav button.active{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bg) 12%,transparent),0 4px 14px var(--glow-accent)}
-  #routineStickyBar{
-    -webkit-backdrop-filter:blur(22px) saturate(145%);
-    backdrop-filter:blur(22px) saturate(145%);
-  }
+  
 }
 @media(max-width:390px){
   .exercise-thumb{width:64px;height:64px;flex-basis:64px}
@@ -548,20 +495,64 @@ input:focus,select:focus,textarea:focus{
   .card,.exercise,.workout,.btn,button{transition:none!important}
 }
 
+@media(max-width:780px){
+  
+  #routineFilters{touch-action:pan-x;overscroll-behavior-x:contain}
+  .wheel-field.open .wheel{height:180px;max-height:180px}
+}
 
+/* Single source of truth for the sticky workout dock on desktop and iOS. */
 #routineStickyBar{
   position:sticky;
   top:0;
   z-index:900;
   isolation:isolate;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  margin:0 0 16px;
+  padding:10px 12px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  border:1px solid color-mix(in srgb,var(--line) 78%,transparent);
+  border-top:1px solid var(--line);
+  border-radius:0 0 20px 20px;
+  box-shadow:0 12px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.035);
+  -webkit-backdrop-filter:blur(22px) saturate(145%);
+  backdrop-filter:blur(22px) saturate(145%);
   scroll-margin-top:0;
 }
+#routineFilters{
+  display:flex;
+  flex:1 1 auto;
+  min-width:0;
+  flex-wrap:nowrap;
+  gap:6px;
+  overflow-x:auto;
+  scrollbar-width:none;
+  scroll-padding-inline:12px;
+  overscroll-behavior-inline:contain;
+  touch-action:pan-x;
+}
+#routineFilters::-webkit-scrollbar{display:none}
+#routineFilters button{
+  flex:0 0 auto;
+  min-height:44px;
+  padding:9px 15px;
+  white-space:nowrap;
+  transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+#routineFilters button:active{transform:scale(.97)}
+.routine-back-btn{flex:0 0 46px;width:46px;min-width:46px;min-height:46px}
 @media(max-width:780px){
   #routineStickyBar{
-    padding-top:calc(8px + env(safe-area-inset-top));
-    padding-bottom:9px;
+    width:100vw;
+    margin:0 0 16px calc(50% - 50vw);
+    padding:calc(8px + env(safe-area-inset-top)) 10px 9px;
+    gap:8px;
     z-index:900;
   }
-  #routineFilters{touch-action:pan-x;overscroll-behavior-x:contain}
-  .wheel-field.open .wheel{height:180px;max-height:180px}
+  #routineFilters{gap:5px}
+  #routineFilters button{min-height:44px;padding:9px 12px;font-size:12px}
+  .routine-back-btn{flex-basis:44px;width:44px;min-width:44px;min-height:44px}
 }

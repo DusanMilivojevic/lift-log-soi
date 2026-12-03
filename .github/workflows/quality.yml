@@ -14,8 +14,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install dependencies
+        run: npm install --no-package-lock
       - run: npm test
       - run: npm run check
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run mobile end-to-end tests
+        run: npm run test:e2e
       - name: Check inline application scripts
         run: |
           node <<'NODE'

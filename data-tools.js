@@ -7,14 +7,44 @@
   "use strict";
   const DATA_KEY="lift-log-soi-v2",THEME_KEY="lift-log-soi-theme",TIMER_KEY="lift-log-soi-stopwatch-v1";
   function isObject(value){return value!==null&&typeof value==="object"&&!Array.isArray(value)}
+  function validText(value,max,identifier=false,workout=false){
+    if(typeof value!=="string"||value.length>max||/[<>]/.test(value)||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value))return false;
+    if(identifier&&(/["\\]/.test(value)||(workout&&/'/.test(value))))return false;
+    return true;
+  }
+  function validDate(value){
+    if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+    const timestamp=Date.parse(value+"T00:00:00Z");
+    return Number.isFinite(timestamp)&&new Date(timestamp).toISOString().slice(0,10)===value;
+  }
+  function validPlan(value){
+    if(!isObject(value))return false;
+    if(value.sets!==undefined&&(!Number.isInteger(Number(value.sets))||Number(value.sets)<1||Number(value.sets)>20))return false;
+    if(value.reps!==undefined&&(!Number.isInteger(Number(value.reps))||Number(value.reps)<1||Number(value.reps)>100))return false;
+    if(value.weight!==undefined&&(!Number.isFinite(Number(value.weight))||Number(value.weight)<0||Number(value.weight)>2000))return false;
+    if(value.notes!==undefined&&!validText(value.notes,2000))return false;
+    return true;
+  }
   function validateData(data){
     if(!isObject(data)||!Array.isArray(data.logs)||!Array.isArray(data.custom)||!Array.isArray(data.checks))return{ok:false,error:"Backup data is incomplete or has an unsupported format."};
+    if(data.logs.length>20000||data.custom.length>500||data.checks.length>20000)return{ok:false,error:"This backup contains more records than Lift Log can safely import."};
     for(const log of data.logs){
-      if(!isObject(log)||typeof log.exercise!=="string"||!Array.isArray(log.sets)||!log.sets.every(s=>isObject(s)&&Number.isFinite(Number(s.weight))&&Number.isFinite(Number(s.reps))))return{ok:false,error:"A workout entry is invalid. Nothing was imported."};
+      if(!isObject(log)||!validText(log.exercise,120,true)||!validDate(log.date)||!Array.isArray(log.sets)||log.sets.length>40||
+        (log.workout!==undefined&&!validText(log.workout,80,true,true))||
+        (log.notes!==undefined&&!validText(log.notes,2000))||
+        !log.sets.every(s=>isObject(s)&&Number.isFinite(Number(s.weight))&&Number(s.weight)>=0&&Number(s.weight)<=2000&&Number.isInteger(Number(s.reps))&&Number(s.reps)>=0&&Number(s.reps)<=1000))
+      )return{ok:false,error:"A workout entry is invalid or contains unsafe text. Nothing was imported."};
     }
-    if(!data.custom.every(x=>isObject(x)&&typeof x.name==="string"&&typeof x.workout==="string"))return{ok:false,error:"A custom exercise entry is invalid. Nothing was imported."};
-    if(!data.checks.every(x=>isObject(x)&&typeof x.type==="string"&&typeof x.date==="string"))return{ok:false,error:"A check-in entry is invalid. Nothing was imported."};
-    if(data.exerciseOverrides!==undefined&&!isObject(data.exerciseOverrides))return{ok:false,error:"Exercise settings in this backup are invalid."};
+    if(!data.custom.every(x=>isObject(x)&&validText(x.name,120,true)&&validText(x.workout,80,true,true)&&validPlan(x)))
+      return{ok:false,error:"A custom exercise entry is invalid or contains unsafe text. Nothing was imported."};
+    if(!data.checks.every(x=>isObject(x)&&validText(x.type,80,true,true)&&validDate(x.date)&&
+      (x.notes===undefined||validText(x.notes,2000))))
+      return{ok:false,error:"A check-in entry is invalid or contains unsafe text. Nothing was imported."};
+    if(data.exerciseOverrides!==undefined){
+      if(!isObject(data.exerciseOverrides)||Object.keys(data.exerciseOverrides).length>500||
+        !Object.entries(data.exerciseOverrides).every(([name,plan])=>validText(name,120,true)&&validPlan(plan)))
+        return{ok:false,error:"Exercise settings in this backup are invalid. Nothing was imported."};
+    }
     return{ok:true,data:{logs:data.logs,custom:data.custom,checks:data.checks,exerciseOverrides:isObject(data.exerciseOverrides)?data.exerciseOverrides:{}}};
   }
   function validateBackup(backup){
@@ -39,16 +69,26 @@
     const status=document.getElementById("backupStatus");if(status)status.textContent="Backup downloaded. Keep a copy somewhere safe.";
   }
   function restore(file){
-    const status=document.getElementById("backupStatus"),reader=new FileReader();
+    const status=document.getElementById("backupStatus");
+    if(!file)return;
+    if(file.size>5*1024*1024){if(status)status.textContent="That backup is too large. Choose a file under 5 MB.";return}
+    const reader=new FileReader();
     reader.onerror=()=>{if(status)status.textContent="Could not read that file."};
     reader.onload=()=>{
       let parsed;try{parsed=JSON.parse(String(reader.result))}catch(_){if(status)status.textContent="That file is not valid JSON.";return}
       const checked=validateBackup(parsed);if(!checked.ok){if(status)status.textContent=checked.error;return}
       const count=checked.backup.data.logs.length;
       if(!confirm("Restore "+count+" exercise logs from this backup? This replaces the workout data currently on this device. Export your current data first if you want to keep it."))return;
-      localStorage.setItem(DATA_KEY,JSON.stringify(checked.backup.data));
-      if(["forest","ocean","sunset","purple"].includes(checked.backup.theme))localStorage.setItem(THEME_KEY,checked.backup.theme);
-      if(checked.backup.timer)localStorage.setItem(TIMER_KEY,JSON.stringify(checked.backup.timer));else localStorage.removeItem(TIMER_KEY);
+      const keys=[DATA_KEY,THEME_KEY,TIMER_KEY],before=keys.map(key=>localStorage.getItem(key));
+      try{
+        localStorage.setItem(DATA_KEY,JSON.stringify(checked.backup.data));
+        if(["forest","ocean","sunset","purple"].includes(checked.backup.theme))localStorage.setItem(THEME_KEY,checked.backup.theme);
+        if(checked.backup.timer)localStorage.setItem(TIMER_KEY,JSON.stringify(checked.backup.timer));else localStorage.removeItem(TIMER_KEY);
+      }catch(error){
+        keys.forEach((key,index)=>{try{if(before[index]===null)localStorage.removeItem(key);else localStorage.setItem(key,before[index])}catch(_){}});
+        if(status)status.textContent="Restore failed because this browser could not save the backup. Your existing data was kept.";
+        return;
+      }
       location.reload();
     };
     reader.readAsText(file);

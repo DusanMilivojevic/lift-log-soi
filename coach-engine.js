@@ -17,9 +17,18 @@
    byDate.get(key).sets.push(...log.sets);
   });
   const sessions=[...byDate.values()].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
-  const latest=completed(sessions[0]),previous=completed(sessions[1]);
-  const observedLoad=latest.length?Math.min(...latest.map(x=>Math.max(0,Number(x.weight)||0))):targetWeight;
-  const workingWeight=Number.isFinite(observedLoad)?observedLoad:targetWeight;
+  // Treat the modal working load as the session load. This prevents lighter warm-up sets
+  // from dragging the recommendation down; ties favor the heavier load conservatively.
+  const workingSets=session=>{
+   const all=completed(session);
+   if(!all.length)return[];
+   const groups=new Map();
+   all.forEach(set=>{const load=Math.max(0,Number(set.weight)||0);if(!groups.has(load))groups.set(load,[]);groups.get(load).push(set)});
+   return [...groups.entries()].sort((a,b)=>b[1].length-a[1].length||b[0]-a[0])[0][1];
+  };
+  const latest=workingSets(sessions[0]),previous=workingSets(sessions[1]);
+  const observedLoad=latest.length?latest[0].weight:targetWeight;
+  const workingWeight=Number.isFinite(Number(observedLoad))?Number(observedLoad):targetWeight;
   let weight=workingWeight,reps=targetReps,sets=targetSets,status="Build steadily",why="No recent log for this exercise. Start with your planned target and keep 1–3 good reps in reserve.";
   const metTarget=s=>s.length>=targetSets&&s.every(x=>Number(x.reps)>=targetReps);
   if(latest.length){
