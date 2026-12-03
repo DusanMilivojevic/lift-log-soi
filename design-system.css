@@ -95,3 +95,81 @@ nav button[data-view="coach"]:not(.active){border:1px solid color-mix(in srgb,va
   .sectionhead h1{font-size:32px}
 }
 @media(max-width:380px){nav button{font-size:10px}.app{padding-left:12px;padding-right:12px}.card{padding:14px}}
+
+
+/* Workout logger: compact, thumb-friendly set rows. Keep the hold-to-open wheel interaction. */
+.set-column-head,.set{
+  display:grid;
+  grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 40px;
+  align-items:center;
+  column-gap:8px;
+}
+.set-column-head{
+  padding:10px 0 3px;
+  color:var(--muted);
+  font-size:10px;
+  font-weight:850;
+  letter-spacing:.09em;
+  text-align:center;
+}
+.set-column-head span:first-child{text-align:center}
+.set{
+  padding:5px 0;
+  min-height:54px;
+}
+.set .setno{
+  min-height:44px;
+  display:grid;
+  place-items:center;
+  padding:0;
+  font-size:13px;
+}
+.set .wheel-field label{display:none}
+.set .wheel-compact{
+  min-height:44px;
+  padding:5px 6px;
+  border-radius:12px;
+  font-size:18px;
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+.set .wheel-compact small{font-size:9px;margin-top:0}
+.set .btn.danger{
+  width:40px;
+  min-width:40px;
+  min-height:44px;
+  padding:0;
+  border-radius:12px;
+}
+.progression-reference{
+  background:color-mix(in srgb,var(--panel) 76%,var(--bg));
+  border-color:var(--stroke-soft);
+  box-shadow:none;
+}
+.progression-reference summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:44px;
+  cursor:pointer;
+  color:var(--muted);
+  font-size:14px;
+  list-style-position:inside;
+}
+.progression-subtitle{
+  font-size:11px;
+  font-weight:600;
+  color:var(--muted);
+  opacity:.75;
+}
+.progression-content{padding-top:12px}
+.progression-content .tip:last-child{margin-bottom:0}
+@media(max-width:500px){
+  .set-column-head,.set{
+    grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 36px;
+    column-gap:6px;
+  }
+  .set{min-height:50px;padding:3px 0}
+  .set .wheel-compact{min-height:44px;font-size:17px}
+  .set .btn.danger{width:36px;min-width:36px}
+}
