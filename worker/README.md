@@ -16,7 +16,7 @@ GitHub Pages cannot securely store API keys or run this backend. A Cloudflare ac
 ## Configuration
 
 - `OPENAI_API_KEY`: required Worker secret.
-- `OPENAI_MODEL`: optional model name in `wrangler.toml`; defaults to `gpt-4.1-mini`.
+- `OPENAI_MODEL`: optional model name in `wrangler.toml`; defaults to `gpt-5.5`.
 - CORS permits only `https://dusanmilivojevic.github.io`.
 - `GET /api/health` reports whether the server secret exists.
 - `POST /api/chat` accepts a question, recent conversation turns and optional user-authorized workout context.
