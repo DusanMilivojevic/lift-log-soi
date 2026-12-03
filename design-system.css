@@ -262,7 +262,7 @@ nav button[data-view="coach"]:not(.active){border:1px solid color-mix(in srgb,va
   place-items:center;
   padding:0 0 3px;
   border:1px solid color-mix(in srgb,var(--lime) 35%,var(--line));
-  border-radius:14px;
+  border-radius:999px;
   background:var(--surface-2);
   color:var(--text);
   font-size:27px;
