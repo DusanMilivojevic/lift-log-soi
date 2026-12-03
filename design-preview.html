@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101513">
+<title>Lift Log — iPhone visual preview</title>
+<link rel="stylesheet" href="./design-system.css?v=11">
+<style>
+:root{--bg:#10151b;--panel:#18212b;--panel2:#202d3a;--line:#354657;--text:#f4f7fb;--muted:#a8b7c7;--lime:#c7f36b;--orange:#ffb75e;--danger:#ff8b87;--accent-cool:#65d9ff;--accent-warm:#ffb56b}
+body{padding:24px 12px 36px}
+.preview-wrap{max-width:420px;margin:auto}
+.preview-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:0 0 12px 5px}
+.phone{overflow:hidden;border:1px solid #536171;border-radius:34px;background:var(--bg);box-shadow:0 28px 80px rgba(0,0,0,.45);min-height:820px;position:relative}
+.phone .app{padding:25px 15px 110px;max-width:none}
+.phone header{margin-bottom:22px}
+.phone nav{position:absolute;left:12px;right:12px;bottom:12px;margin:0;display:flex;padding:5px;border-radius:18px}
+.phone nav button{min-width:0;flex:1;font-size:10px;padding:9px 2px}
+.phone .hero{padding:23px 19px;margin-bottom:15px}
+.phone .hero h1{font-size:31px;max-width:245px}
+.phone .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.phone .stat{padding:14px}
+.phone .stat .num{font-size:25px}
+.phone .exercise-head{display:flex;align-items:center;gap:12px;padding:14px}
+.phone .exercise-thumb{width:66px;height:66px;flex-basis:66px}
+.phone .set{display:grid;grid-template-columns:25px 1fr 1fr 30px;gap:6px;padding:4px 0}
+.phone .wheel-compact{min-height:44px;font-size:16px}
+.phone .chart{height:100px}
+.preview-note{font-size:12px;color:var(--muted);line-height:1.5;margin:12px 5px 0}
+</style>
+</head>
+<body>
+<main class="preview-wrap">
+<p class="preview-label">Lift Log SOI · visual refresh concept</p>
+<div class="phone">
+<main class="app">
+<header><div class="brand"><div class="mark">↟</div><div>Lift Log SOI<div class="sub">stronger, one set at a time</div></div></div><div class="date">MON · 02 DEC</div></header>
+<section class="view active">
+<div class="focus-head"><div class="eyebrow">READY TO TRAIN</div><h1>Choose your workout</h1><p class="lead">A clearer view of your next session.</p></div>
+<div class="card hero"><div class="eyebrow">TODAY'S FOCUS</div><h1>Build strength.<br>Keep momentum.</h1><p class="lead">Your training, progress and next steps in one place.</p><button class="btn" style="margin-top:17px">Start workout&nbsp; →</button></div>
+<div class="grid stats">
+<div class="card stat"><div class="label">Workouts</div><div class="num">18</div><div class="detail">↑ 3 this month</div></div>
+<div class="card stat"><div class="label">This week</div><div class="num">12.4k</div><div class="detail">lbs lifted</div></div>
+</div>
+<div class="card" style="margin-top:14px"><div class="row"><h2>Continue training</h2><span class="badge">UP NEXT</span></div>
+<div class="workout-list">
+<div class="workout"><div><strong>Shoulders</strong><p>6 exercises · strength focus</p></div><span class="badge">START</span></div>
+<div class="workout"><div><strong>Chest & triceps</strong><p>5 exercises · upper body</p></div><span class="meta">›</span></div>
+</div></div>
+<div class="card exercise" style="margin-top:14px"><div class="exercise-head"><div class="exercise-main"><div class="exercise-thumb" style="background-position:0 0"></div><div><div class="name">Machine shoulder press</div><div class="meta">Shoulders · Compound</div></div></div></div><div class="exercise-body"><div class="set-column-head"><span>SET</span><span>WEIGHT</span><span>REPS</span><span></span></div><div class="set"><span class="setno">1</span><div class="wheel-field"><div class="wheel-compact">45<small>LB</small></div></div><div class="wheel-field"><div class="wheel-compact">12<small>REPS</small></div></div><button class="btn alt small">×</button></div></div></div>
+<div class="card" style="margin-top:14px"><h2>Strength trend</h2><div class="chart"><i style="height:38%"></i><i style="height:48%"></i><i style="height:44%"></i><i style="height:65%"></i><i style="height:72%"></i><i style="height:88%"></i><i style="height:100%"></i></div><p class="inline" style="margin-top:25px">Illustrative preview data · your real workout history remains on your device.</p></div>
+</section>
+<nav aria-label="Preview navigation"><button class="active">Overview</button><button>Log</button><button>Workouts</button><button>Progress</button><button>Coach</button></nav>
+</main>
+</div>
+<p class="preview-note">Static visual concept for iPhone-sized screens. It contains sample numbers only and does not read or change your saved workouts.</p>
+</main>
+</body>
+</html>
