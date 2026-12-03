@@ -198,13 +198,49 @@ nav button[data-view="coach"]:not(.active){border:1px solid color-mix(in srgb,va
 }
 
 
-/* Keep the muscle-group filters visible while browsing the workout list. */
-#routineFilters{
+
+
+/* Combined sticky toolbar: back action and muscle-group filters share one row. */
+#routineStickyBar{
   position:sticky;
-  top:env(safe-area-inset-top, 0px);
-  z-index:90;
-  background:var(--bg);
-  padding:10px 0;
+  top:0;
+  z-index:950;
+  display:flex;
+  align-items:center;
+  gap:8px;
   margin:0 0 14px;
+  padding:8px 0;
+  background:var(--bg);
   border-bottom:1px solid var(--stroke-soft);
+}
+#routineFilters{
+  display:flex;
+  flex:1;
+  min-width:0;
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  margin:0;
+  padding:2px 1px 7px;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+}
+#routineFilters::-webkit-scrollbar{display:none}
+#routineFilters button{flex:0 0 auto;white-space:nowrap}
+.routine-back-btn{
+  flex:0 0 auto;
+  min-height:42px;
+  padding:8px 12px;
+  border:1px solid color-mix(in srgb,var(--lime) 30%,var(--line));
+  border-radius:13px;
+  background:var(--surface-2);
+  color:var(--text);
+  font-weight:800;
+  box-shadow:0 3px 10px rgba(0,0,0,.14);
+}
+body:has(#routine.view.active) #backButton{display:none!important}
+@media(max-width:500px){
+  #routineStickyBar{gap:6px;padding:7px 0}
+  .routine-back-btn{min-height:40px;padding:7px 10px;font-size:13px}
+  #routineFilters{gap:6px}
+  #routineFilters button{padding:8px 12px;min-height:40px}
 }
