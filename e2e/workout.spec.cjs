@@ -135,7 +135,8 @@ test("Ask Coach handles overview questions and asks for a lift before prescribin
   await expect(dialog.locator(".ac-result")).toContainText("Target weight");
 });
 
-\ntest("Ask Coach input and send control stay usable when the mobile keyboard resizes the viewport", async ({ page }) => {
+
+test("Ask Coach input and send control stay usable when the mobile keyboard resizes the viewport", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => localStorage.setItem("lift-log-soi-v2", JSON.stringify({
     logs: [{ exercise: "Chest press", date: "2026-12-02", sets: [{ weight: 135, reps: 10 }] }],
