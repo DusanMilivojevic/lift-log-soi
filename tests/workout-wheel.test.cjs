@@ -5,11 +5,12 @@ const fs = require('node:fs');
 const html = fs.readFileSync('index.html', 'utf8');
 const css = fs.readFileSync('design-system.css', 'utf8');
 
-test('workout wheels use native vertical scrolling on touch devices', () => {
-  assert.match(html, /wheel\.addEventListener\('scroll'/);
-  assert.match(css, /overflow-y:auto!important/);
-  assert.match(css, /touch-action:pan-y!important/);
-  assert.match(css, /scroll-snap-type:y mandatory!important/);
+test('workout wheels restore the previous hold-and-drag interaction', () => {
+  assert.match(html, /holdTimer=setTimeout\(\(\)=>\{held=true/);
+  assert.match(html, /field\.addEventListener\('pointermove'/);
+  assert.match(html, /function openWheel\(/);
+  assert.doesNotMatch(html, /wheel\.addEventListener\('scroll'/);
+  assert.doesNotMatch(css, /overflow-y:auto!important/);
 });
 
 test('weight and rep values remain independent for each set row', () => {
