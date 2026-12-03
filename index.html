@@ -93,72 +93,9 @@ function loadExerciseDefaults(){let ex=exByName($('#logExercise').value);if(!ex)
 function makeWheel(kind,value){let step=kind==='weight'?5:1,max=kind==='weight'?500:50,num=Math.max(0,Number(value)||0),values=[];for(let v=0;v<=max;v+=step)values.push(v);if(!values.includes(num)){values.push(num);values.sort((a,b)=>a-b)}return '<div class="wheel-compact" role="button" tabindex="0" aria-label="Press and hold to change '+(kind==='weight'?'weight':'reps')+'">'+num+'<small>'+(kind==='weight'?'lb':'reps')+'</small></div><div class="wheel" role="listbox" aria-label="'+(kind==='weight'?'Weight in pounds':'Repetitions')+'" tabindex="0"><div class="wheel-spacer"></div>'+values.map(v=>'<div class="wheel-option'+(v===num?' selected':'')+'" role="option" aria-selected="'+(v===num)+'" data-value="'+v+'">'+v+'</div>').join('')+'<div class="wheel-spacer"></div></div><div class="wheel-hint">'+(kind==='weight'?'5 lb steps':'1 rep steps')+'</div>'}
 function openWheel(field){if(!field||field.classList.contains('open'))return;const wheel=field.querySelector('.wheel'),input=field.querySelector('input');const center=()=>{const option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===Number(input.value));if(option)wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2};const onExpand=e=>{if(e.propertyName!=='max-height')return;wheel.removeEventListener('transitionend',onExpand);center()};wheel.addEventListener('transitionend',onExpand);field.classList.add('open');requestAnimationFrame(()=>requestAnimationFrame(center))}
 function closeWheel(field){if(field){field.classList.remove('open');field.classList.remove('dragging')}}
-function setWheelValue(wheel,input,value){
- const isWeight=wheel.getAttribute('aria-label').startsWith('Weight'),step=isWeight?5:1,max=isWeight?500:50;
- const number=Math.max(0,Math.min(max,Number(value)||0));
- let option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===number);
- if(!option){
-  option=document.createElement('div');option.className='wheel-option';option.setAttribute('role','option');option.dataset.value=String(number);option.textContent=String(number);option.setAttribute('aria-selected','false');
-  const options=[...wheel.querySelectorAll('.wheel-option')],next=options.find(el=>Number(el.dataset.value)>number);wheel.insertBefore(option,next||wheel.lastElementChild);
- }
- input.value=String(number);
- wheel.querySelectorAll('.wheel-option').forEach(el=>{const active=el===option;el.classList.toggle('selected',active);el.setAttribute('aria-selected',String(active))});
- const compact=wheel.parentElement.querySelector('.wheel-compact');
- if(compact)compact.innerHTML=String(number)+'<small>'+(isWeight?'lb':'reps')+'</small>';
- if(wheel.parentElement.classList.contains('open'))wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2;
-}
-function bindWheel(wheel,input){
- const field=wheel.closest('.wheel-field'),compact=field.querySelector('.wheel-compact');
- let holdTimer=null,pointerId=null,startY=0,openedByHold=false,scrollFrame=0;
- const clearHold=()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;pointerId=null};
- compact.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='mouse'&&e.button!==0)return;
-  clearHold();pointerId=e.pointerId;startY=e.clientY;openedByHold=false;
-  holdTimer=setTimeout(()=>{openedByHold=true;openWheel(field);holdTimer=null},320);
- });
- compact.addEventListener('pointermove',e=>{
-  if(pointerId!==e.pointerId||openedByHold)return;
-  if(Math.abs(e.clientY-startY)>9)clearHold();
- });
- compact.addEventListener('pointerup',e=>{if(pointerId===e.pointerId)clearHold()});
- compact.addEventListener('pointercancel',clearHold);
- compact.addEventListener('contextmenu',e=>e.preventDefault());
- const adjust=direction=>{
-  const step=wheel.getAttribute('aria-label').startsWith('Weight')?5:1;
-  setWheelValue(wheel,input,(Number(input.value)||0)+direction*step);
- };
- compact.addEventListener('keydown',e=>{
-  if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();adjust(e.key==='ArrowUp'?1:-1)}
-  else if(e.key==='Enter'||e.key===' '){e.preventDefault();openWheel(field)}
- });
- wheel.addEventListener('scroll',()=>{
-  if(scrollFrame)cancelAnimationFrame(scrollFrame);
-  scrollFrame=requestAnimationFrame(()=>{
-   scrollFrame=0;
-   const center=wheel.scrollTop+wheel.clientHeight/2;
-   let nearest=null,distance=Infinity;
-   wheel.querySelectorAll('.wheel-option').forEach(option=>{
-    const d=Math.abs(option.offsetTop+option.offsetHeight/2-center);
-    if(d<distance){distance=d;nearest=option}
-   });
-   if(nearest&&Number(input.value)!==Number(nearest.dataset.value)){
-    input.value=nearest.dataset.value;
-    wheel.querySelectorAll('.wheel-option').forEach(option=>{
-     const active=option===nearest;option.classList.toggle('selected',active);option.setAttribute('aria-selected',String(active));
-    });
-    compact.innerHTML=nearest.textContent+'<small>'+(wheel.getAttribute('aria-label').startsWith('Weight')?'lb':'reps')+'</small>';
-   }
-  });
- },{passive:true});
- wheel.addEventListener('keydown',e=>{
-  if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
-  e.preventDefault();
-  const step=wheel.getAttribute('aria-label').startsWith('Weight')?5:1;
-  const max=wheel.getAttribute('aria-label').startsWith('Weight')?500:50;
-  const next=e.key==='Home'?0:e.key==='End'?max:(Number(input.value)||0)+(e.key==='ArrowUp'?step:-step);
-  setWheelValue(wheel,input,next);
- });
-}
+function setWheelValue(wheel,input,value){const max=wheel.getAttribute('aria-label').startsWith('Weight')?500:50;const number=Math.max(0,Math.min(max,Number(value)||0));let option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===number);if(!option){option=document.createElement('div');option.className='wheel-option';option.setAttribute('role','option');option.dataset.value=String(number);option.textContent=String(number);option.setAttribute('aria-selected','false');const options=[...wheel.querySelectorAll('.wheel-option')],next=options.find(el=>Number(el.dataset.value)>number);wheel.insertBefore(option,next||wheel.lastElementChild)}input.value=String(number);const options=[...wheel.querySelectorAll('.wheel-option')];options.forEach(el=>{const active=el===option;el.classList.toggle('selected',active);el.setAttribute('aria-selected',String(active))});const compact=wheel.parentElement.querySelector('.wheel-compact');if(compact)compact.innerHTML=String(number)+'<small>'+(wheel.getAttribute('aria-label').startsWith('Weight')?'lb':'reps')+'</small>';if(wheel.parentElement.classList.contains('open'))wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2}
+function mirrorSetValue(sourceInput){const sets=$('#sets'),row=sourceInput.closest('.set');if(!sets||!row)return;const index=[...row.querySelectorAll('.wheel-field input')].indexOf(sourceInput);if(index<0)return;[...sets.children].forEach(other=>{if(other===row)return;const field=other.querySelectorAll('.wheel-field')[index],target=field?.querySelector('input'),wheel=field?.querySelector('.wheel');if(target&&wheel)setWheelValue(wheel,target,sourceInput.value)})}
+function bindWheel(wheel,input){const field=wheel.closest('.wheel-field'),compact=field.querySelector('.wheel-compact');let holdTimer=null,pointerId=null,held=false,startY=0,lastY=0,carry=0;const step=wheel.getAttribute('aria-label').startsWith('Weight')?5:1,max=wheel.getAttribute('aria-label').startsWith('Weight')?500:50;const finish=e=>{if(e&&pointerId!==null&&e.pointerId!==pointerId)return;if(holdTimer)clearTimeout(holdTimer);holdTimer=null;if(held)closeWheel(field);held=false;pointerId=null;carry=0};field.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(pointerId!==null)return;pointerId=e.pointerId;startY=lastY=e.clientY;carry=0;held=false;try{field.setPointerCapture(e.pointerId)}catch(_){}holdTimer=setTimeout(()=>{held=true;field.classList.add('dragging');openWheel(field)},260)});field.addEventListener('pointermove',e=>{if(pointerId!==e.pointerId)return;const delta=lastY-e.clientY;lastY=e.clientY;if(!held){if(Math.abs(e.clientY-startY)>8&&holdTimer){clearTimeout(holdTimer);holdTimer=null}return}e.preventDefault();carry+=delta;const units=Math.trunc(carry/22);if(!units)return;const next=Math.max(0,Math.min(max,(Number(input.value)||0)+units*step));setWheelValue(wheel,input,next);carry-=units*22},{passive:false});field.addEventListener('pointerup',finish);field.addEventListener('pointercancel',finish);field.addEventListener('lostpointercapture',finish);compact.addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown','Enter',' '].includes(e.key))return;e.preventDefault();if(e.key==='Enter'||e.key===' '){if(field.classList.contains('open'))closeWheel(field);else openWheel(field);return}const next=Math.max(0,Math.min(max,(Number(input.value)||0)+(e.key==='ArrowUp'?step:-step)));setWheelValue(wheel,input,next);mirrorSetValue(input)})}
 function addSet(weight='',reps=''){if(weight===''&&$('#sets').children.length){let last=$('#sets').lastElementChild?.querySelectorAll('input');if(last){weight=last[0].value;reps=last[1].value}}let n=$('#sets').children.length+1,div=document.createElement('div');div.className='set';div.innerHTML='<div class="setno">'+n+'</div><div class="wheel-field"><label>Weight (lb)</label>'+makeWheel('weight',weight)+'<input type="hidden" value="'+(Number(weight)||0)+'"></div><div class="wheel-field"><label>Reps</label>'+makeWheel('reps',reps)+'<input type="hidden" value="'+(Number(reps)||0)+'"></div><button class="btn danger" title="Remove set" aria-label="Remove set" onclick="this.parentElement.remove();renumberSets()">×</button>';$('#sets').appendChild(div);let fields=div.querySelectorAll('.wheel-field');bindWheel(fields[0].querySelector('.wheel'),fields[0].querySelector('input'));bindWheel(fields[1].querySelector('.wheel'),fields[1].querySelector('input'))}
 function renumberSets(){[...$('#sets').children].forEach((x,i)=>x.querySelector('.setno').textContent=i+1)}
 let stopwatchSeconds=0,stopwatchInterval=null;
