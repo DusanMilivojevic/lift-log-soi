@@ -27,7 +27,7 @@
    }else if(metTarget(latest)){
     reps=Math.min(weight>0?15:20,targetReps+1);status="Build reps";why="You met the target last session. Add one rep per set; wait for another successful session before increasing load.";
    }else if(previous.length&&latestAvg<=previousAvg-2){
-    weight=workingWeight;sets=Math.max(2,targetSets-1);status="Manage fatigue";why="Your average reps dropped by at least two versus the previous session. Keep the load steady and reduce one set today.";
+    weight=workingWeight;sets=Math.max(1,targetSets-1);status="Manage fatigue";why="Your average reps dropped by at least two versus the previous session. Keep the load steady and reduce one set today.";
    }else{
     weight=workingWeight;reps=Math.max(5,Math.min(targetReps,Math.floor(latestAvg)||targetReps));status="Repeat and build";why="You did not complete the full target. Keep the load steady and build clean reps before increasing it.";
    }
