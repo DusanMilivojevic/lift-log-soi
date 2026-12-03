@@ -134,3 +134,25 @@ test("Ask Coach handles overview questions and asks for a lift before prescribin
   await dialog.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(dialog.locator(".ac-result")).toContainText("Target weight");
 });
+
+\ntest("Ask Coach input and send control stay usable when the mobile keyboard resizes the viewport", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("lift-log-soi-v2", JSON.stringify({
+    logs: [{ exercise: "Chest press", date: "2026-12-02", sets: [{ weight: 135, reps: 10 }] }],
+    custom: [], checks: [], exerciseOverrides: {}
+  })));
+  await page.getByRole("button", { name: "Ask Coach" }).click();
+  const dialog = page.getByRole("dialog", { name: "Ask Coach" });
+  const input = dialog.getByRole("textbox", { name: "Ask Coach a question" });
+  await input.fill("How did I do last session?");
+  await page.setViewportSize({ width: 390, height: 430 });
+  await expect(input).toBeVisible();
+  const send = dialog.getByRole("button", { name: "Ask", exact: true });
+  await expect(send).toBeVisible();
+  const inputBox = await input.boundingBox();
+  const sendBox = await send.boundingBox();
+  expect(inputBox.y + inputBox.height).toBeLessThanOrEqual(430);
+  expect(sendBox.y + sendBox.height).toBeLessThanOrEqual(430);
+  await send.click();
+  await expect(dialog.locator(".ac-result")).toContainText("135 lb × 10");
+});
