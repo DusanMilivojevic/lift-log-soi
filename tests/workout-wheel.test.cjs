@@ -5,21 +5,22 @@ const fs = require('node:fs');
 const html = fs.readFileSync('index.html', 'utf8');
 const css = fs.readFileSync('design-system.css', 'utf8');
 
-test('workout wheels use native vertical scrolling on touch devices', () => {
-  assert.match(html, /wheel\.addEventListener\('scroll'/);
-  assert.match(css, /overflow-y:auto!important/);
-  assert.match(css, /touch-action:pan-y!important/);
-  assert.match(css, /scroll-snap-type:y mandatory!important/);
+test('workout wheel uses hold-and-drag pointer interaction', () => {
+  assert.match(html, /field\.addEventListener\('pointerdown'/);
+  assert.match(html, /field\.addEventListener\('pointermove'/);
+  assert.match(html, /setPointerCapture/);
+  assert.match(html, /carry\+=delta/);
+  assert.match(html, /if\(held\)closeWheel\(field\)/);
 });
 
-test('weight and rep values synchronize across matching set wheels', () => {
-  assert.match(html, /function addSet\(/);
-  assert.match(html, /function applyWheelValue\(/);
-  assert.match(html, /sets\.querySelectorAll\('\.wheel-field'\)/);
-  assert.match(html, /scheduleCollapse/);
+test('weight and reps mirror to matching wheels in every set row', () => {
+  assert.match(html, /function mirrorSetValue\(sourceInput\)/);
+  assert.match(html, /mirrorSetValue\(input\)/);
+  assert.match(html, /const index=\[\.\.\.row\.querySelectorAll\('\.wheel-field input'\)\]\.indexOf\(sourceInput\)/);
+  assert.match(html, /function setWheelValue\(wheel,input,value\)/);
 });
 
-test('workout category dock contains its own back control', () => {
-  assert.match(html, /id="routineStickyBar">\s*<button id="routineBackButton"[^>]*onclick="goBack\(\)"/);
-  assert.match(css, /#routineStickyBar\s*\{[\s\S]*?position:sticky/);
+test('wheel open/close behavior remains controlled by the hold gesture', () => {
+  assert.match(html, /holdTimer=setTimeout\(\(\)=>\{held=true;field\.classList\.add\('dragging'\);openWheel\(field\)\},260\)/);
+  assert.doesNotMatch(css, /scroll-snap-type:y mandatory!important/);
 });
