@@ -1,6 +1,6 @@
 (()=>{try{
 const $=s=>document.querySelector(s);
-const escapeHTML=value=>String(value??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));
+const escapeHTML=value=>String(value??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const style=document.createElement('style');style.textContent=`
 #coach .coach-hero{background:linear-gradient(135deg,#263b2a,#17231d);border:1px solid #526946}
 #coach .coach-plan{display:grid;gap:11px;margin-top:14px}
