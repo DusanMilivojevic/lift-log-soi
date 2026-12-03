@@ -1,0 +1,45 @@
+(function(root,factory){
+ const api=factory();
+ if(typeof module!=="undefined"&&module.exports)module.exports=api;
+ if(root)root.LiftLogCoachEngine=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+ "use strict";
+ const avg=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:0;
+ const completed=log=>(log&&Array.isArray(log.sets)?log.sets:[]).filter(s=>Number(s.reps)>0&&Number.isFinite(Number(s.weight)));
+ function assessExercise(ex,history){
+  const targetWeight=Math.max(0,Number(ex.weight)||0),targetReps=Math.max(1,Number(ex.reps)||10),targetSets=Math.max(1,Number(ex.sets)||3);
+  const sessions=(Array.isArray(history)?history:[]).filter(x=>x&&Array.isArray(x.sets)).slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  const latest=completed(sessions[0]),previous=completed(sessions[1]);
+  let weight=targetWeight,reps=targetReps,sets=targetSets,status="Build steadily",why="No recent log for this exercise. Start with your planned target and keep 1–3 good reps in reserve.";
+  const metTarget=s=>s.length>=targetSets&&s.every(x=>Number(x.reps)>=targetReps);
+  if(latest.length){
+   const latestAvg=avg(latest.map(x=>Number(x.reps))),previousAvg=avg(previous.map(x=>Number(x.reps)));
+   const twoWins=metTarget(latest)&&metTarget(previous);
+   if(twoWins){
+    if(weight>0){
+     const increment=/squat|leg press|deadlift|hip thrust/i.test(ex.name)?5:2.5;
+     weight=Math.round((weight+increment)*2)/2;reps=Math.max(6,Math.min(targetReps,10));status="Increase load";why="You met every planned set and rep target in two consecutive sessions. Increase by a small step and keep technique consistent.";
+    }else{
+     reps=Math.min(20,targetReps+1);status="Add reps";why="You met the target twice. Add one clean rep per set before adding external load.";
+    }
+   }else if(metTarget(latest)){
+    reps=Math.min(weight>0?15:20,targetReps+1);status="Build reps";why="You met the target last session. Add one rep per set; wait for another successful session before increasing load.";
+   }else if(previous.length&&latestAvg<=previousAvg-2){
+    sets=Math.max(2,targetSets-1);status="Manage fatigue";why="Your average reps dropped by at least two versus the previous session. Keep the load steady and reduce one set today.";
+   }else{
+    reps=Math.max(5,Math.min(targetReps,Math.floor(latestAvg)||targetReps));status="Repeat and build";why="You did not complete the full target. Keep the load steady and build clean reps before increasing it.";
+   }
+  }
+  return{weight,reps,sets,status,why,history:sessions.length};
+ }
+ function chooseWorkout(exercises,logs,splitNames){
+  if(!Array.isArray(exercises)||!exercises.length)return null;
+  const names=(Array.isArray(splitNames)?splitNames:[]).filter(name=>exercises.some(ex=>ex.workout===name));
+  if(!names.length)return{name:exercises[0].workout,items:exercises.slice(0,5),last:""};
+  const sorted=(Array.isArray(logs)?logs:[]).slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  const ranked=names.map(name=>({name,last:sorted.find(log=>log.workout===name)?.date||""})).sort((a,b)=>a.last.localeCompare(b.last));
+  const choice=ranked[0];
+  return{name:choice.name,last:choice.last,items:exercises.filter(ex=>ex.workout===choice.name)};
+ }
+ return{assessExercise,chooseWorkout};
+});
