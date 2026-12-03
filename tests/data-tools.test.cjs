@@ -10,3 +10,19 @@ test("rejects malformed exercise overrides",()=>assert.equal(tools.validateData(
 test("creates and validates a versioned backup",()=>{const backup=tools.makeBackup(validData,"forest",{elapsedMs:10,startedAt:null},new Date("2026-12-02T12:00:00Z"));const result=tools.validateBackup(backup);assert.equal(result.ok,true);assert.equal(result.backup.data.logs.length,1);assert.equal(result.backup.version,1)});
 test("rejects unknown backup format and version",()=>{assert.equal(tools.validateBackup({...tools.makeBackup(validData),version:99}).ok,false);assert.equal(tools.validateBackup({format:"other",version:1,data:validData}).ok,false)});
 test("does not mutate source data",()=>{const before=JSON.stringify(validData);tools.makeBackup(validData);assert.equal(JSON.stringify(validData),before)});
+
+test("rejects HTML and event-handler payloads in imported exercise names",()=>{
+ for(const name of ["<img src=x onerror=alert(1)>","Bench\" onclick=alert(1)","Bench\\\\'"]) {
+  assert.equal(tools.validateData({...validData,custom:[{name,workout:"Chest",sets:3,reps:10,weight:40}]}).ok,false);
+ }
+});
+test("rejects markup in imported workout notes",()=>{
+ assert.equal(tools.validateData({...validData,logs:[{...validData.logs[0],notes:"<svg onload=alert(1)>"}]}).ok,false);
+});
+test("rejects invalid dates and out-of-range sets",()=>{
+ assert.equal(tools.validateData({...validData,logs:[{...validData.logs[0],date:"not-a-date"}]}).ok,false);
+ assert.equal(tools.validateData({...validData,logs:[{...validData.logs[0],sets:[{weight:99999,reps:8}]}]}).ok,false);
+});
+test("rejects invalid custom exercise plans",()=>{
+ assert.equal(tools.validateData({...validData,custom:[{name:"Curl",workout:"Back",sets:0,reps:10,weight:40}]}).ok,false);
+});
