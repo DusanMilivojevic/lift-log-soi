@@ -95,7 +95,7 @@ function openWheel(field){if(!field||field.classList.contains('open'))return;con
 function closeWheel(field){if(field){field.classList.remove('open');field.classList.remove('dragging')}}
 function setWheelValue(wheel,input,value){
  const isWeight=wheel.getAttribute('aria-label').startsWith('Weight'),step=isWeight?5:1,max=isWeight?500:50;
- const number=Math.max(0,Math.min(max,Math.round((Number(value)||0)/step)*step));
+ const number=Math.max(0,Math.min(max,Number(value)||0));
  let option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===number);
  if(!option){
   option=document.createElement('div');option.className='wheel-option';option.setAttribute('role','option');option.dataset.value=String(number);option.textContent=String(number);option.setAttribute('aria-selected','false');
