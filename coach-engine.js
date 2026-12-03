@@ -56,6 +56,19 @@
   const names=(Array.isArray(splitNames)?splitNames:[]).filter(name=>exercises.some(ex=>ex.workout===name));
   if(!names.length)return{name:exercises[0].workout,items:exercises.slice(0,5),last:""};
   const sorted=(Array.isArray(logs)?logs:[]).slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  // Keep recommending the split already in progress today. Saving one exercise
+  // must not make the next least-recently-trained split replace the active plan.
+  const now=new Date();
+  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+  const todayLogs=sorted.filter(log=>String(log.date||"")===today);
+  const activeName=todayLogs.find(log=>names.includes(log.workout))?.workout;
+  if(activeName){
+   const completedNames=new Set(todayLogs.filter(log=>log.workout===activeName).map(log=>log.exercise));
+   const remaining=exercises.filter(ex=>ex.workout===activeName&&!completedNames.has(ex.name));
+   if(remaining.length){
+    return{name:activeName,last:sorted.find(log=>log.workout===activeName)?.date||"",items:remaining};
+   }
+  }
   const ranked=names.map(name=>({name,last:sorted.find(log=>log.workout===name)?.date||""})).sort((a,b)=>a.last.localeCompare(b.last));
   const choice=ranked[0];
   return{name:choice.name,last:choice.last,items:exercises.filter(ex=>ex.workout===choice.name)};
