@@ -11,7 +11,7 @@ const style=document.createElement('style');style.textContent=`
 #coach .coach-tag{display:inline-block;font-size:11px;font-weight:800;padding:5px 8px;border-radius:99px;background:#29372f;color:var(--lime);margin:7px 5px 0 0}
 #coach .coach-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #coach .coach-controls>div{min-width:0}
-#coach .coach-note{font-size:13px;line-height:1.5;color:var(--muted)}
+#coach .coach-note{font-size:13px;line-height:1.5;color:var(--muted)}\nnav button[data-view=\"coach\"]:before{content:\"✦\"}\n#coach .coach-hero{border-radius:20px;padding:22px;background:linear-gradient(140deg,color-mix(in srgb,var(--lime) 15%,var(--panel)),var(--panel));border-color:color-mix(in srgb,var(--lime) 35%,var(--line))}\n#coach .coach-plan{gap:12px}\n#coach .coach-ex{border-radius:16px;padding:16px;box-shadow:0 5px 18px rgba(0,0,0,.10)}\n#coach .coach-ex-head{align-items:center}\n#coach .coach-target{font-size:15px;text-align:right}\n#coach .coach-ex .btn{min-height:44px}\n#coach .coach-controls select{min-height:46px}\n#coach .coach-hero .badge{flex:0 0 auto}\n@media(max-width:500px){#coach .coach-ex-head{align-items:flex-start}#coach .coach-target{font-size:14px}#coach .coach-hero{padding:18px}}
 @media(max-width:500px){#coach .coach-controls{grid-template-columns:1fr}}
 `;document.head.appendChild(style);
 const nav=document.querySelector('nav');if(!nav||$('#coach'))return;
