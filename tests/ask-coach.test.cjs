@@ -1,0 +1,10 @@
+const test=require("node:test");const assert=require("node:assert/strict");const {answer,exerciseData}=require("../ask-coach-engine.js");
+const names=["Bench Press","Squats","Lat Pulldown"];const log=(exercise,date,sets)=>({exercise,date,sets:sets.map(([weight,reps])=>({weight,reps}))});
+const bench=[log("Bench Press","2026-12-02",[[135,10],[135,10],[135,10]]),log("Bench Press","2026-11-29",[[135,10],[135,10],[135,10]]),log("Bench Press","2026-11-26",[[135,10],[135,10],[135,10]])];
+test("last-session answer uses actual sets and volume",()=>{const r=answer("How did I do last session?",bench,names,"Bench Press");assert.match(r.body,/135 lb × 10/);assert.equal(r.metrics.find(x=>x.label==="Session volume").value,"4,050 lb")});
+test("flags stable three-session plateau",()=>{const r=answer("Am I plateauing on this lift?",bench,names,"Bench Press");assert.equal(r.status,"Review")});
+test("next-session target comes from progression engine",()=>{const r=answer("What weight should I use today?",bench,names,"Bench Press",()=>({weight:137.5,reps:10,sets:3,status:"Increase load",why:"Two successful sessions."}));assert.equal(r.metrics.find(x=>x.label==="Target weight").value,"137.5 lb")});
+test("does not claim plateau with only two sessions",()=>{const r=answer("Am I plateauing?",bench.slice(0,2),names,"Bench Press");assert.equal(r.status,"Progressing / unclear")});
+test("handles empty history safely",()=>assert.equal(answer("next weight",[],names,"Bench Press").status,"Need workout data"));
+test("merges same-day partial logs into one session",()=>{const x=[log("Bench Press","2026-12-02",[[135,10]]),log("Bench Press","2026-12-02",[[135,9]])];assert.equal(exerciseData("Bench Press",x).sessions.length,1)});
+test("finds stalling lifts without exercise context",()=>assert.match(answer("Which lifts are stalling?",bench,names,null).body,/Bench Press/));
