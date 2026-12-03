@@ -1,0 +1,6 @@
+name = "lift-log-ai-coach"
+main = "index.mjs"
+compatibility_date = "2026-12-03"
+
+[vars]
+OPENAI_MODEL = "gpt-4.1-mini"
