@@ -5,6 +5,6 @@
   "description": "Offline-first workout tracker",
   "scripts": {
     "test": "node --test tests/*.test.cjs",
-    "check": "node --check data-tools.js && node --check ai-coach.js && node --check coaching.js && node --check stopwatch-fix.js"
+    "check": "node --check data-tools.js && node --check coach-engine.js && node --check ai-coach.js && node --check coaching.js && node --check stopwatch-fix.js"
   }
 }
