@@ -15,7 +15,7 @@ Restore replaces the workout data on that device. Export its existing data first
 
 ## Coach
 
-The Coach is a free, on-device rules engine; it does not call a paid AI API or send workout data to a server. It:
+The **Your Coach** workout planner remains a free, on-device rules engine. It does not call a paid AI API or send workout data to a server. It:
 - Selects the least recently trained workout split.
 - Uses actual logged sets and recent performance.
 - Requires two successful sessions before increasing external load.
@@ -24,6 +24,8 @@ The Coach is a free, on-device rules engine; it does not call a paid AI API or s
 - Remembers the energy and soreness check-in on the device.
 
 Recommendations are training suggestions, not medical advice. The app cannot infer sleep, injury status or effort unless you provide that information.
+
+**Ask Coach** now supports a separate optional online AI service. It keeps a local conversation history and falls back to the existing on-device question engine whenever the endpoint is missing or unavailable. To enable open-ended AI answers, deploy the Cloudflare Worker in `worker/` and configure its `OPENAI_API_KEY` secret; then paste the Worker URL into Ask Coach → Settings. Workout history sharing is off by default and must be enabled explicitly. See [worker/README.md](worker/README.md).
 
 ## Project structure
 
