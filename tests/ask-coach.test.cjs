@@ -32,3 +32,15 @@ test("uses an explicitly named exercise even when no screen context is supplied"
  const r=answer("What weight should I use today for Bench Press?",bench,names,null,()=>({weight:137.5,reps:10,sets:3,status:"Increase load",why:"Two successful sessions."}));
  assert.equal(r.metrics.find(m=>m.label==="Target weight").value,"137.5 lb");
 });
+
+test("answers a general muscle cramp question without exercise context or workout logs",()=>{
+ const r=answer("What should I do when I have a cramp?",[],names,null);
+ assert.equal(r.status,"General training guidance");
+ assert.match(r.title,/cramp/i);
+ assert.match(r.body,/Stop the set/);
+ assert.match(r.body,/urgent medical help/i);
+});
+test("answers general warm-up and hydration questions without a selected lift",()=>{
+ assert.match(answer("How should I warm up?",[],names,null).body,/gradually heavier warm-up sets/);
+ assert.match(answer("How much water should I drink?",[],names,null).body,/drink to thirst/);
+});
