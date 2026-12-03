@@ -37,3 +37,19 @@ test("does not progress from warm-up reps alone",()=>{
  assert.equal(r.weight,80);
  assert.equal(r.status,"Repeat and build");
 });
+
+test("keeps the same split recommended after the first exercise is logged today",()=>{
+ const today=new Date(),date=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+ const xs=[{name:"Squat",workout:"Legs"},{name:"Leg press",workout:"Legs"},{name:"Bench",workout:"Chest"},{name:"Triceps pushdown",workout:"Back and Triceps"}];
+ const logs=[{date,workout:"Legs",exercise:"Squat",sets:[{weight:100,reps:8}]},{date:"2026-11-28",workout:"Back and Triceps",exercise:"Row",sets:[{weight:80,reps:10}]}];
+ const r=chooseWorkout(xs,logs,["Legs","Chest","Back and Triceps"]);
+ assert.equal(r.name,"Legs");
+ assert.deepEqual(r.items.map(x=>x.name),["Leg press"]);
+});
+test("moves to the next least-recent split only after today's split is fully logged",()=>{
+ const today=new Date(),date=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+ const xs=[{name:"Squat",workout:"Legs"},{name:"Leg press",workout:"Legs"},{name:"Bench",workout:"Chest"}];
+ const logs=[{date,workout:"Legs",exercise:"Squat",sets:[{weight:100,reps:8}]},{date,workout:"Legs",exercise:"Leg press",sets:[{weight:80,reps:10}]}];
+ const r=chooseWorkout(xs,logs,["Legs","Chest"]);
+ assert.equal(r.name,"Chest");
+});
