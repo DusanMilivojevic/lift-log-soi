@@ -110,3 +110,27 @@ test("offline Ask Coach opens and answers from saved local workout history", asy
   await dialog.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(dialog.locator(".ac-result")).toContainText("135 lb × 10");
 });
+
+test("Ask Coach handles overview questions and asks for a lift before prescribing weight", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("lift-log-soi-v2", JSON.stringify({
+    logs: [
+      { exercise: "Chest press", date: "2026-12-02", sets: [{ weight: 135, reps: 10 }, { weight: 135, reps: 9 }] },
+      { exercise: "Squats", date: "2026-12-02", sets: [{ weight: 185, reps: 8 }, { weight: 185, reps: 8 }] }
+    ],
+    custom: [], checks: [], exerciseOverrides: {}
+  })));
+  await page.getByRole("button", { name: "Ask Coach" }).click();
+  const dialog = page.getByRole("dialog", { name: "Ask Coach" });
+  const input = dialog.getByRole("textbox", { name: "Ask Coach a question" });
+  await input.fill("How did I do last session?");
+  await dialog.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(dialog.locator(".ac-result")).toContainText("Chest press");
+  await expect(dialog.locator(".ac-result")).toContainText("Squats");
+  await input.fill("What weight should I use today?");
+  await dialog.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(dialog.locator(".ac-result")).toContainText("Which exercise?");
+  await input.fill("What weight should I use today for Chest press?");
+  await dialog.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(dialog.locator(".ac-result")).toContainText("Target weight");
+});

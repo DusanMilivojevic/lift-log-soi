@@ -10,3 +10,25 @@ test("merges same-day partial logs into one session",()=>{const x=[log("Bench Pr
 test("finds stalling lifts without exercise context",()=>assert.match(answer("Which lifts are stalling?",bench,names,null).body,/Bench Press/));
 test("calculates personal best from the complete exercise history",()=>{const x=[log("Bench Press","2026-12-02",[[135,10]]),log("Bench Press","2026-11-29",[[140,8]])];assert.equal(exerciseData("Bench Press",x).pr.weight,140)});
 test("ranks fastest gains by improvement over time, not absolute load",()=>{const x=[log("Bench Press","2026-12-02",[[145,8]]),log("Bench Press","2026-11-26",[[135,8]]),log("Squats","2026-12-02",[[205,8]]),log("Squats","2026-11-26",[[200,8]])];const r=answer("Where am I making the fastest gains?",x,names,null);assert.match(r.title,/Bench Press/);assert.match(r.body,/improved an estimated/)});
+
+test("overview last-session question summarizes the complete workout",()=>{
+ const x=[log("Bench Press","2026-12-02",[[135,10],[135,9]]),log("Squats","2026-12-02",[[185,8],[185,8]])];
+ const r=answer("How did I do last session?",x,names,null);
+ assert.match(r.title,/Last workout/);
+ assert.match(r.body,/Bench Press/);
+ assert.match(r.body,/Squats/);
+ assert.equal(r.metrics.find(m=>m.label==="Exercises").value,2);
+});
+test("asks which exercise before giving a weight recommendation without context",()=>{
+ const r=answer("What weight should I use today?",bench,names,null);
+ assert.equal(r.status,"Need exercise context");
+ assert.match(r.body,/Which exercise|lift you mean/i);
+});
+test("asks which exercise before judging a plateau without context",()=>{
+ const r=answer("Am I plateauing on this lift?",bench,names,null);
+ assert.equal(r.status,"Need exercise context");
+});
+test("uses an explicitly named exercise even when no screen context is supplied",()=>{
+ const r=answer("What weight should I use today for Bench Press?",bench,names,null,()=>({weight:137.5,reps:10,sets:3,status:"Increase load",why:"Two successful sessions."}));
+ assert.equal(r.metrics.find(m=>m.label==="Target weight").value,"137.5 lb");
+});
