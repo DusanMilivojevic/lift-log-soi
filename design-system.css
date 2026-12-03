@@ -202,47 +202,49 @@ nav button[data-view="coach"]:not(.active){border:1px solid color-mix(in srgb,va
 
 
 
-/* Workout group switcher: one calm, compact sticky toolbar with an independent tab scroller. */
+/* Workout group switcher: styled as the matching top dock to the bottom navigation. */
 #routineStickyBar{
   position:sticky;
-  top:env(safe-area-inset-top,0px);
+  top:0;
   z-index:950;
   display:flex;
   align-items:center;
-  gap:10px;
+  gap:8px;
   min-width:0;
-  margin:0 -2px 18px;
-  padding:9px 2px 10px;
-  background:color-mix(in srgb,var(--bg) 96%,transparent);
-  border-bottom:1px solid var(--stroke-soft);
-  box-shadow:0 8px 16px -16px rgba(0,0,0,.7);
-  -webkit-backdrop-filter:blur(14px);
-  backdrop-filter:blur(14px);
+  margin:0 0 18px;
+  padding:9px 10px;
+  background:rgba(20,28,24,.98);
+  border:1px solid var(--stroke-soft);
+  border-top:0;
+  border-radius:0 0 18px 18px;
+  box-shadow:0 8px 28px rgba(0,0,0,.28);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
 }
 #routineFilters{
   display:flex;
   flex:1 1 auto;
   min-width:0;
   flex-wrap:nowrap;
-  gap:7px;
+  gap:6px;
   overflow-x:auto;
   overscroll-behavior-x:contain;
   touch-action:pan-x;
   -webkit-overflow-scrolling:touch;
   scrollbar-width:none;
   margin:0;
-  padding:1px 2px 3px;
+  padding:1px 2px;
   scroll-behavior:smooth;
 }
 #routineFilters::-webkit-scrollbar{display:none}
 #routineFilters button{
   flex:0 0 auto;
-  min-height:42px;
+  min-height:46px;
   white-space:nowrap;
-  border:1px solid var(--stroke-soft);
-  border-radius:999px;
-  padding:8px 14px;
-  background:var(--surface-2);
+  border:1px solid transparent;
+  border-radius:13px;
+  padding:10px 14px;
+  background:transparent;
   color:var(--muted);
   font-size:13px;
   font-weight:750;
@@ -251,31 +253,37 @@ nav button[data-view="coach"]:not(.active){border:1px solid color-mix(in srgb,va
   background:var(--lime);
   border-color:var(--lime);
   color:#172010;
-  box-shadow:0 3px 10px color-mix(in srgb,var(--lime) 20%,transparent);
+  box-shadow:0 4px 12px color-mix(in srgb,var(--lime) 18%,transparent);
 }
 .routine-back-btn{
-  flex:0 0 42px;
-  width:42px;
-  min-width:42px;
-  min-height:42px;
+  flex:0 0 46px;
+  width:46px;
+  min-width:46px;
+  min-height:46px;
   display:grid;
   place-items:center;
   padding:0 0 3px;
-  border:1px solid color-mix(in srgb,var(--lime) 35%,var(--line));
-  border-radius:999px;
+  border:1px solid var(--stroke-soft);
+  border-radius:13px;
   background:var(--surface-2);
   color:var(--text);
-  font-size:27px;
+  font-size:26px;
   line-height:1;
   font-weight:500;
-  box-shadow:0 3px 10px rgba(0,0,0,.13);
   -webkit-tap-highlight-color:transparent;
 }
-.routine-back-btn:active{transform:scale(.94);background:var(--panel2)}
+.routine-back-btn:active{transform:scale(.96);background:var(--panel2)}
 body:has(#routine.view.active) #backButton{display:none!important}
-@media(max-width:500px){
-  #routineStickyBar{gap:8px;padding:8px 0 9px;margin-bottom:15px}
-  #routineFilters{gap:6px}
-  #routineFilters button{min-height:42px;padding:8px 12px;font-size:12px}
-  .routine-back-btn{flex-basis:42px;width:42px;min-width:42px;min-height:42px}
+@media(max-width:780px){
+  #routineStickyBar{
+    width:100vw;
+    margin:0 0 16px calc(50% - 50vw);
+    padding:calc(8px + env(safe-area-inset-top)) 10px 8px;
+    border-left:0;
+    border-right:0;
+    border-radius:0 0 18px 18px;
+  }
+  #routineFilters{gap:5px}
+  #routineFilters button{min-height:46px;padding:10px 12px;font-size:12px}
+  .routine-back-btn{flex-basis:46px;width:46px;min-width:46px;min-height:46px}
 }
