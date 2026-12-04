@@ -11,9 +11,6 @@ async function enhancedPage(response){
   let enhanced=html;
   if(!enhanced.includes('coaching.js'))enhanced=enhanced.replace('</body>','<script src="./coaching.js?v=2"></script></body>');
   if(!enhanced.includes('stopwatch-fix.js'))enhanced=enhanced.replace('</body>','<script src="./stopwatch-fix.js?v=1"></script></body>');
-  if(!enhanced.includes('ai-coach.js'))enhanced=enhanced.replace('</body>','<script src="./ai-coach.js?v=9"></script></body>');
-  if(!enhanced.includes('ask-coach-engine.js'))enhanced=enhanced.replace('</body>','<script src="./ask-coach-engine.js?v=1"></script></body>');
-  if(!enhanced.includes('ask-coach.js'))enhanced=enhanced.replace('</body>','<script src="./ask-coach.js?v=1"></script></body>');
   return new Response(enhanced,{status:response.status,statusText:response.statusText,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'}});
 }
 
