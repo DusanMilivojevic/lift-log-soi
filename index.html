@@ -32,16 +32,26 @@
 .set .setno{padding:0}
 .set .btn.danger{min-height:38px}
 @media(max-width:500px){.set{grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 28px;gap:6px}.wheel{height:180px}.wheel-option{font-size:16px}}
-</style>
+.program-picker{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,7,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}.program-picker.hidden{display:none!important}.program-picker-card{width:min(100%,560px);padding:26px;background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 80px rgba(0,0,0,.45)}.program-picker-card h1{font-size:clamp(27px,5vw,38px);margin:10px 0}.program-picker-card>.lead{margin-bottom:20px}.program-choice{display:flex;flex-direction:column;align-items:flex-start;gap:7px;width:100%;padding:18px;margin-top:12px;border-radius:15px;text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--text)}.program-choice strong{font-size:19px}.program-choice span{font-size:14px;color:var(--muted)}.program-choice em{font-size:13px;font-style:normal;font-weight:800;color:var(--lime);margin-top:5px}.program-choice.enduro{border-color:var(--lime);background:linear-gradient(130deg,rgba(199,243,107,.12),var(--panel2))}.program-choice:active{transform:scale(.99)}#activeProgramLabel{margin:10px 0 8px;color:var(--lime);font-weight:800}@media(max-width:500px){.program-picker{padding:14px}.program-picker-card{padding:21px 17px;border-radius:19px}.program-choice{padding:16px}}</style>
   <link rel="stylesheet" href="./design-system.css?v=15">
 <script src="./coach-engine.js?v=2"></script>
 </head>
-<body><main class="app">
+<body>
+<div id="programPicker" class="program-picker" role="dialog" aria-modal="true" aria-labelledby="programPickerTitle">
+ <div class="program-picker-card">
+  <div class="eyebrow">Choose today's training plan</div>
+  <h1 id="programPickerTitle">Which program are you doing?</h1>
+  <p class="lead">Your workout history stays separate for each program. You can switch programs any time.</p>
+  <button class="program-choice" type="button" onclick="chooseProgram('current')"><strong>Current Workouts</strong><span>Your existing workout split and exercises</span><em>Keep training as usual →</em></button>
+  <button class="program-choice enduro" type="button" onclick="chooseProgram('enduro')"><strong>New Enduro Program</strong><span>4-day strength, endurance, core and grip plan</span><em>Train for hard enduro →</em></button>
+ </div>
+</div>
+<main class="app">
   <header><div class="brand"><div class="mark">↟</div><div>Lift Log SOI<div class="sub">stronger, one set at a time</div></div></div><div class="date" id="today"></div></header>
   <nav aria-label="Main navigation"><button class="active" data-view="home">Overview</button><button data-view="log">Log</button><button data-view="routine">Workouts</button><button data-view="progress">Progress</button></nav>
   <button id="backButton" class="back-btn hidden" type="button" onclick="goBack()" aria-label="Go back">← Back</button>
 
-  <section id="home" class="view active"><div class="focus-head"><div class="eyebrow">Ready to train</div><h1>Choose your workout</h1><p class="lead">Pick a session, select an exercise, and log your sets.</p></div><div class="card focus-card"><div class="workout-list" id="homeWorkouts"></div></div><details class="secondary-info"><summary>Stats and insights</summary><div class="secondary-body"><div class="grid stats"><div class="card stat"><div class="label">Total workouts</div><div class="num" id="sessionCount">0</div><div class="detail">all time</div></div><div class="card stat"><div class="label">This week</div><div class="num" id="weekVolume">0</div><div class="detail">lbs lifted</div></div><div class="card stat"><div class="label">Current streak</div><div class="num" id="streak">0</div><div class="detail">training days</div></div><div class="card stat"><div class="label">Average / week</div><div class="num" id="average">0</div><div class="detail">workouts logged</div></div></div><div class="card"><h2>Training insights</h2><div id="insights"></div></div></div></details></section>
+  <section id="home" class="view active"><div class="focus-head"><div class="eyebrow">Ready to train</div><h1>Choose your workout</h1><p class="lead">Pick a session, select an exercise, and log your sets.</p><p class="inline" id="activeProgramLabel">Program: Current Workouts</p><button class="btn alt small" type="button" onclick="showProgramPicker()">Switch training program</button></div><div class="card focus-card"><div class="workout-list" id="homeWorkouts"></div></div><details class="secondary-info"><summary>Stats and insights</summary><div class="secondary-body"><div class="grid stats"><div class="card stat"><div class="label">Total workouts</div><div class="num" id="sessionCount">0</div><div class="detail">all time</div></div><div class="card stat"><div class="label">This week</div><div class="num" id="weekVolume">0</div><div class="detail">lbs lifted</div></div><div class="card stat"><div class="label">Current streak</div><div class="num" id="streak">0</div><div class="detail">training days</div></div><div class="card stat"><div class="label">Average / week</div><div class="num" id="average">0</div><div class="detail">workouts logged</div></div></div><div class="card"><h2>Training insights</h2><div id="insights"></div></div></div></details></section>
 
   <section id="log" class="view"><div class="sectionhead"><div class="eyebrow">Workout journal</div><h1>Start workout</h1><p class="lead">Enter the weight and reps you completed for every set.</p></div><div class="grid"><div class="card"><div class="log-top"><div><label for="logExercise">Exercise</label><select id="logExercise" onchange="loadExerciseDefaults()"></select></div><div><label>Rest stopwatch</label><div class="stopwatch"><div class="stopwatch-display" id="stopwatchDisplay" role="timer" aria-live="off">00:00</div><div class="stopwatch-controls"><button class="btn small" id="stopwatchStart" type="button" onclick="toggleStopwatch()">Start</button><button class="btn small alt" type="button" onclick="resetStopwatch()">Reset</button></div></div></div></div><div id="recommendation" class="recommend" style="margin-top:14px"></div><div class="set-column-head" aria-hidden="true"><span>SET</span><span>WEIGHT</span><span>REPS</span><span></span></div><div id="sets" style="margin-top:4px"></div><div class="log-date-row"><label for="logDate">Workout date</label><input id="logDate" type="date"></div><div class="row" style="margin-top:15px"><button class="btn small alt" onclick="addSet()">+ Add set</button><button class="btn" onclick="saveLog()">Finish workout</button></div><div style="margin-top:15px"><label for="logNotes">Workout notes (optional)</label><textarea id="logNotes" placeholder="How did it feel? Any form notes?"></textarea></div></div></div><div class="card" id="logProgressCard" style="margin-top:17px"></div><details class="card progression-reference" style="margin-top:17px"><summary><strong>Progression rules & quick reference</strong><span class="progression-subtitle">Tap to expand</span></summary><div class="progression-content"><div class="tip"><strong>Level 1:</strong> after four matching workouts of 10 reps at the same weight and sets, aim for 12 reps.</div><div class="tip"><strong>Level 2:</strong> after four matching workouts of 12 reps, add 5 lb (or 2.5 kg) and return to 10 reps.</div><div class="tip"><strong>Keep it simple:</strong> log what you did. Lift Log SOI handles the pattern checking.</div></div></details></section>
 
@@ -51,21 +61,62 @@
   <footer class="card theme-picker"><div class="theme-picker-head"><h2>Color scheme</h2><p>Choose your app style.</p></div><div class="theme-options" id="themeOptions"><button class="theme-option" type="button" data-theme="forest" onclick="setTheme('forest')"><span class="theme-swatch" style="--preview-bg:#101513;--preview-panel:#34433a;--preview-accent:#c7f36b;--preview-warm:#ffb75e"><i></i><i></i><i></i></span><span class="theme-name">Forest</span></button><button class="theme-option" type="button" data-theme="ocean" onclick="setTheme('ocean')"><span class="theme-swatch" style="--preview-bg:#0b1620;--preview-panel:#315269;--preview-accent:#5ed8ff;--preview-warm:#7cf0c5"><i></i><i></i><i></i></span><span class="theme-name">Ocean</span></button><button class="theme-option" type="button" data-theme="sunset" onclick="setTheme('sunset')"><span class="theme-swatch" style="--preview-bg:#1b1111;--preview-panel:#624038;--preview-accent:#ff9f5a;--preview-warm:#ffd166"><i></i><i></i><i></i></span><span class="theme-name">Sunset</span></button><button class="theme-option" type="button" data-theme="purple" onclick="setTheme('purple')"><span class="theme-swatch" style="--preview-bg:#15101f;--preview-panel:#51406a;--preview-accent:#c89bff;--preview-warm:#ffb4d2"><i></i><i></i><i></i></span><span class="theme-name">Purple</span></button></div></footer>
 </main>
 <script>
-const baseWorkouts={
+const currentWorkouts={
  'Shoulders':[['Cable lateral raises',3,15,10,'Keep shoulders down and control the return.'],['Reverse cable fly',3,12,7.5,'Move with your rear delts, not momentum.'],['Cable front raises',3,15,12.5,'Keep a soft bend in the elbows.'],['Machine shoulder press',3,12,55,'Neutral grip if available. Keep ribcage down and push yourself into the seat.']],
  'Chest & Biceps':[['Chest press',4,12,85,'Neutral grip only; elbows slightly tucked. Use a slow 3-second negative.'],['Biceps curls',4,12,25,'Keep elbows pinned to your body.'],['Fly machine',3,12,60,'Control the stretch; do not let shoulders roll forward.'],['Hammer curls',3,12,30,'Keep wrists neutral.'],['Vertical chest press',3,12,6,'Neutral grip. Handles slightly below nipple line.'],['Biceps curl machine',3,12,85,'Use a controlled curl and full range.'],['Cable biceps',3,12,15,'Keep upper arms still.']],
  'Back & Triceps':[['Lat pulldown',4,12,120,'Pull elbows down; avoid leaning back.'],['Rope triceps pushdown',4,15,35,'Keep elbows by your sides.'],['Seated cable row',4,12,100,'Neutral grip; pull to lower ribs.'],['Overhead rope extension',4,12,35,'Keep elbows up and close to your head.'],['ISO lateral row',4,12,90,'Pull elbows down and back toward lower ribs.'],['Reverse-grip triceps pushdown',4,15,35,'Keep elbows tucked.'],['T-bar row',4,12,90,'Use a neutral grip and controlled pull.'],['Back extension',3,15,0,'Bodyweight: move slowly and avoid overextending.']],
  'Legs':[['Squats',4,10,25,'Feet shoulder-width, knees outward, 3 seconds down, heels stay flat.'],['Leg press',3,20,70,'Feet hip-width; keep your right knee from drifting inward.'],['Single-leg press',3,10,35,'Move foot higher if your knee feels pressure.'],['Hamstring curl',3,15,65,'Hips stay pressed to the pad. Curl 2 sec, return 3 sec.'],['Calf raises',3,20,0,'Full stretch and squeeze, no bouncing.']]
 };
-const special=['Abs','Stretching'];const key='lift-log-soi-v2';
-let saved=JSON.parse(localStorage.getItem(key)||'{}');let logs=saved.logs||[];let custom=saved.custom||[];let checks=saved.checks||[];let exerciseOverrides=saved.exerciseOverrides||{};let selected='All';
+const enduroWorkouts={
+ 'A · Lower Strength':[
+  ['Leg press',3,10,0,'Main strength movement. Use a controlled range that feels stable; stop if knee pain or instability appears.'],
+  ['Dumbbell Romanian deadlift',3,10,0,'Hinge at the hips, keep a soft knee bend, and keep the dumbbells close to your legs.'],
+  ['Supported split squat',2,8,0,'8 reps each leg. Hold a stable support and use a comfortable range; skip if the knee feels unstable.'],
+  ['Seated hamstring curl',3,12,0,'Control both directions; avoid bouncing.'],
+  ['Standing calf raise',3,15,0,'Full comfortable range with a brief pause at the top.'],
+  ['Dead bug',2,10,0,'10 reps each side. Keep the lower back gently controlled against the floor.']
+ ],
+ 'B · Upper + Core':[
+  ['Chest press',3,10,0,'8–12 reps. Comfortable range only; stop if the right AC joint becomes painful.'],
+  ['Chest-supported row',3,12,0,'10–12 reps. Keep chest supported and avoid shrugging.'],
+  ['Neutral-grip lat pulldown',3,10,0,'Use a neutral grip and controlled motion.'],
+  ['Biceps curls',2,12,0,'Keep elbows close to your sides; avoid swinging.'],
+  ['Rope triceps pushdown',2,12,0,'Keep elbows near your sides. No dips.'],
+  ['Pallof press',2,10,0,'10 reps each side. Resist rotation; use a light, controlled load.']
+ ],
+ 'C · Lower Endurance':[
+  ['Leg press',3,15,0,'Smooth repetitions with a stable knee position; use a comfortable range.'],
+  ['Low step-ups',3,10,0,'10 reps each leg. Use a low step and hand support if needed; no knee wobble.'],
+  ['Dumbbell Romanian deadlift',2,12,0,'Hip hinge with controlled tempo.'],
+  ['Leg extension',2,15,0,'Use a comfortable range and light load; stop if the knee is uncomfortable.'],
+  ['Seated calf raises',3,20,0,'Controlled full range; no bouncing.'],
+  ['Side plank',2,30,0,'30 seconds each side; keep a straight line through the body.']
+ ],
+ 'D · Conditioning + Grip':[
+  ['Stationary bike intervals',1,6,0,'5-minute easy warm-up, then 6 rounds of 1 minute hard / 2 minutes easy. Log one set when complete.'],
+  ['Wrist curls',2,15,0,'Light load and controlled motion; avoid provoking forearm or shoulder symptoms.'],
+  ['Reverse wrist curls',2,15,0,'Light load; controlled repetitions.'],
+  ['Bird dog',2,10,0,'10 reps each side. Keep hips level and move slowly.']
+ ]
+};
+let baseWorkouts=currentWorkouts;
+let special=['Abs','Stretching'];
+const key='lift-log-soi-v2';
+let saved=JSON.parse(localStorage.getItem(key)||'{}');let activeProgram='current';let logsByProgram=saved.logsByProgram||{current:saved.logs||[],enduro:[]};let checksByProgram=saved.checksByProgram||{current:saved.checks||[],enduro:[]};let logs=logsByProgram[activeProgram]||[];let checks=checksByProgram[activeProgram]||[];let custom=saved.custom||[];let exerciseOverrides=saved.exerciseOverrides||{};let selected='All';
 const $=s=>document.querySelector(s);const allWorkoutNames=()=>[...Object.keys(baseWorkouts),...special];
 const themeKey='lift-log-soi-theme';
+function showProgramPicker(){$('#programPicker').classList.remove('hidden')}
+function chooseProgram(program){
+ if(!['current','enduro'].includes(program))return;
+ if(activeProgram!==program){logsByProgram[activeProgram]=logs;checksByProgram[activeProgram]=checks;activeProgram=program;logs=logsByProgram[program]||[];checks=checksByProgram[program]||[];baseWorkouts=program==='enduro'?enduroWorkouts:currentWorkouts;special=program==='enduro'?[]:['Abs','Stretching'];selected='All';viewHistory=[];currentView='home';document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='home'));document.querySelectorAll('nav button').forEach(v=>v.classList.toggle('active',v.dataset.view==='home'));fillExerciseSelect();loadExerciseDefaults();renderHome();renderRoutine();renderProgress();persist();}
+ $('#activeProgramLabel').textContent='Program: '+(program==='enduro'?'New Enduro Program':'Current Workouts');
+ $('#programPicker').classList.add('hidden');
+}
 function setTheme(theme){const allowed=['forest','ocean','sunset','purple'];if(!allowed.includes(theme))theme='forest';document.documentElement.dataset.theme=theme;localStorage.setItem(themeKey,theme);document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();document.querySelectorAll('.theme-option').forEach(button=>{let active=button.dataset.theme===theme;button.classList.toggle('active',active);button.setAttribute('aria-pressed',active)})}
-function persist(){localStorage.setItem(key,JSON.stringify({logs,custom,checks,exerciseOverrides}));}
+function persist(){logsByProgram[activeProgram]=logs;checksByProgram[activeProgram]=checks;localStorage.setItem(key,JSON.stringify({logs:logsByProgram.current||[],checks:checksByProgram.current||[],logsByProgram,checksByProgram,custom,exerciseOverrides,activeProgram}));}
 function formatDate(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});}
 function localDateKey(date=new Date()){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0')}function today(){return localDateKey()}
-function allExercises(){let list=[];for(const [workout,items] of Object.entries(baseWorkouts))items.forEach(x=>list.push({workout,name:x[0],sets:x[1],reps:x[2],weight:x[3],notes:x[4],builtIn:true}));custom.forEach(x=>list.push({...x,builtIn:false}));return list.map(ex=>({...ex,...(exerciseOverrides[ex.name]||{}),workout:ex.workout,name:ex.name,builtIn:ex.builtIn}))}
+function allExercises(){let list=[];for(const [workout,items] of Object.entries(baseWorkouts))items.forEach(x=>list.push({workout,name:x[0],sets:x[1],reps:x[2],weight:x[3],notes:x[4],builtIn:true}));if(activeProgram==='current')custom.forEach(x=>list.push({...x,builtIn:false}));return list.map(ex=>({...ex,...(exerciseOverrides[ex.name]||{}),workout:ex.workout,name:ex.name,builtIn:ex.builtIn}))}
 function exByName(name){return allExercises().find(x=>x.name===name)}
 let currentView='home',viewHistory=[];
 function showView(id){if(id!==currentView){viewHistory.push(currentView);currentView=id}document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));$('#backButton').classList.toggle('hidden',id==='home');if(id==='routine')renderRoutine();if(id==='progress')renderProgress();window.scrollTo({top:0,behavior:'smooth'})}
@@ -163,7 +214,7 @@ function renderProgress(){let focus=$('#progressDetail').dataset.focus||allExerc
 function expectedTarget(ex){return calibratedGoal(ex.name,ex.weight,ex.reps,ex.sets)}
 function showProgressTab(tab){let root=$('#progressDetail'),host=$('#progressTabContent');if(!root||!host)return;root.dataset.tab=tab;let ex=exByName(root.dataset.focus||allExercises()[0]?.name);if(!ex)return;let related=logs.filter(l=>l.exercise===ex.name).slice(0,8),rep=usesRepProgress(ex.name),metric=rep?'reps':'weight',unit=rep?'reps':'lb',averages=related.map(l=>workoutAverage(l,metric)),max=Math.max(1,...averages);if(tab==='expected'){let t=expectedTarget(ex);host.innerHTML=`<div class="recommend"><strong>${t.stage}</strong><p>Next goal for ${ex.name}: <strong>${t.weight||"Bodyweight"}${t.weight?" lb":""} × ${t.reps} reps × ${t.sets} sets.</strong></p><p class="inline">${t.reason} Goal uses your last ${t.history.length} logged sessions (up to four).</p><div class="formrow"><div><label>Target weight (lb)</label><input id="expectedWeight" type="number" min="0" step="5" value="${t.weight}"></div><div><label>Target reps</label><input id="expectedReps" type="number" min="0" step="1" value="${t.reps}"></div><div><label>Sets</label><input id="expectedSets" type="number" min="1" step="1" value="${t.sets}"></div></div></div>`}else{host.innerHTML=`<h3 style="margin:18px 0 4px">${rep?'Average reps per workout':'Average weight per workout'}</h3><div class="chart">${related.length?related.slice().reverse().map(l=>{let a=workoutAverage(l,metric),d=Number.isInteger(a)?a:a.toFixed(1);return `<i title="${formatDate(l.date)}: ${d} ${unit}" style="height:${Math.max(8,a/max*100)}%"><span>${d}</span></i>`}).join(''):'<span class="inline">Finish workouts to see your chart.</span>'}</div><p class="inline" style="margin:28px 0 0">${related.length} saved workouts · average ${rep?'reps':'weight'} across completed sets per workout.</p>`}}
 function clearLogs(){if(confirm('Clear all saved strength workout logs from this device? Abs and Stretching check-ins will stay.')){logs=[];persist();renderHome();renderProgress()}}
-setTheme(localStorage.getItem(themeKey)||'forest');$('#today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});$('#logDate').value=today();fillExerciseSelect();loadExerciseDefaults();renderHome();renderRoutine();renderProgress();
+setTheme(localStorage.getItem(themeKey)||'forest');$('#today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});$('#logDate').value=today();baseWorkouts=currentWorkouts;special=['Abs','Stretching'];fillExerciseSelect();loadExerciseDefaults();renderHome();renderRoutine();renderProgress();$('#activeProgramLabel').textContent='Program: Current Workouts';$('#programPicker').classList.remove('hidden');
 </script><script>
 (()=>{const back=document.getElementById('backButton');if(!back)return;
 const spacer=document.createElement('div');spacer.id='backButtonSpacer';back.before(spacer);
@@ -178,4 +229,4 @@ let wasHidden=back.classList.contains('hidden');new MutationObserver(()=>{const 
 if('ResizeObserver'in window)new ResizeObserver(measure).observe(back);
 measure();setTimeout(measure,250);
 })();
-</script><script src="./coaching.js?v=2"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=2"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=36").catch(()=>{});</script></body></html>
+</script><script src="./coaching.js?v=2"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=2"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=37").catch(()=>{});</script></body></html>
