@@ -9,6 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 test("mobile navigation and wheel tap/keyboard/forward-set behavior work", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Current Workouts" }).click();
   await page.getByRole("button", { name: "Workouts" }).click();
   await expect(page.locator("#routine")).toHaveClass(/active/);
   await page.locator("#routineFilters button").filter({ hasText: "Shoulders" }).click();
@@ -35,6 +36,7 @@ test("mobile navigation and wheel tap/keyboard/forward-set behavior work", async
 test("a completed workout is saved and appears in progress history", async ({ page }) => {
   page.on("dialog", dialog => dialog.accept());
   await page.goto("/");
+  await page.getByRole("button", { name: "Current Workouts" }).click();
   await page.locator("nav button[data-view='routine']").click();
   await page.locator("#routineFilters button").filter({ hasText: "Shoulders" }).click();
   const start = page.locator("#exerciseList .exercise").first().getByRole("button", { name: "Start" });
@@ -50,6 +52,7 @@ test("a completed workout is saved and appears in progress history", async ({ pa
 
 test("malicious backup text is rejected without changing local workout data", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Current Workouts" }).click();
   const before = await page.evaluate(() => localStorage.getItem("lift-log-soi-v2"));
   const backup = {
     format: "lift-log-soi-backup",
@@ -75,6 +78,7 @@ test("malicious backup text is rejected without changing local workout data", as
 
 test("Coach remembers readiness and shows a usable training plan", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Current Workouts" }).click();
   const coachTab = page.locator("nav button[data-view='coach']");
   await expect(coachTab).toBeVisible();
   await coachTab.click();
@@ -89,6 +93,7 @@ test("Coach remembers readiness and shows a usable training plan", async ({ page
 
 test("offline Ask Coach opens and answers from saved local workout history", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Current Workouts" }).click();
   await page.evaluate(() => localStorage.setItem("lift-log-soi-v2", JSON.stringify({
     logs: [
       { exercise: "Bench Press", date: "2026-12-02", sets: [
@@ -113,6 +118,7 @@ test("offline Ask Coach opens and answers from saved local workout history", asy
 
 test("Ask Coach handles overview questions and asks for a lift before prescribing weight", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Current Workouts" }).click();
   await page.evaluate(() => localStorage.setItem("lift-log-soi-v2", JSON.stringify({
     logs: [
       { exercise: "Chest press", date: "2026-12-02", sets: [{ weight: 135, reps: 10 }, { weight: 135, reps: 9 }] },
@@ -138,6 +144,7 @@ test("Ask Coach handles overview questions and asks for a lift before prescribin
 
 test("Ask Coach input and send control stay usable when the mobile keyboard resizes the viewport", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Current Workouts" }).click();
   await page.evaluate(() => localStorage.setItem("lift-log-soi-v2", JSON.stringify({
     logs: [{ exercise: "Chest press", date: "2026-12-02", sets: [{ weight: 135, reps: 10 }] }],
     custom: [], checks: [], exerciseOverrides: {}
