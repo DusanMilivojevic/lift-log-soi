@@ -69,34 +69,34 @@ const currentWorkouts={
 };
 const enduroWorkouts={
  'A · Lower Strength':[
-  ['Leg press',3,10,0,'Main strength movement. Use a controlled range that feels stable; stop if knee pain or instability appears.'],
-  ['Dumbbell Romanian deadlift',3,10,0,'Hinge at the hips, keep a soft knee bend, and keep the dumbbells close to your legs.'],
+  ['Leg press',3,10,95,'Main strength movement. Use a controlled range that feels stable; stop if knee pain or instability appears.'],
+  ['Dumbbell Romanian deadlift',3,10,20,'Weight per hand. Hinge at the hips, keep a soft knee bend, and keep the dumbbells close to your legs.'],
   ['Supported split squat',2,8,0,'8 reps each leg. Hold a stable support and use a comfortable range; skip if the knee feels unstable.'],
-  ['Seated hamstring curl',3,12,0,'Control both directions; avoid bouncing.'],
-  ['Standing calf raise',3,15,0,'Full comfortable range with a brief pause at the top.'],
-  ['Dead bug',2,10,0,'10 reps each side. Keep the lower back gently controlled against the floor.']
+  ['Seated hamstring curl',3,12,65,'Control both directions; avoid bouncing.'],
+  ['Standing calf raise',3,20,0,'Full comfortable range with a brief pause at the top.'],
+  ['Dead bug',2,8,0,'8 reps each side. Keep the lower back gently controlled against the floor.']
  ],
  'B · Upper + Core':[
-  ['Chest press',3,10,0,'8–12 reps. Comfortable range only; stop if the right AC joint becomes painful.'],
-  ['Chest-supported row',3,12,0,'10–12 reps. Keep chest supported and avoid shrugging.'],
-  ['Neutral-grip lat pulldown',3,10,0,'Use a neutral grip and controlled motion.'],
-  ['Biceps curls',2,12,0,'Keep elbows close to your sides; avoid swinging.'],
-  ['Rope triceps pushdown',2,12,0,'Keep elbows near your sides. No dips.'],
-  ['Pallof press',2,10,0,'10 reps each side. Resist rotation; use a light, controlled load.']
+  ['Chest press',3,10,100,'8–12 reps. Comfortable range only; stop if the right AC joint becomes painful.'],
+  ['Chest-supported row',3,10,0,'10–12 reps. Choose a trial machine load for 10 clean reps. Keep chest supported and avoid shrugging.'],
+  ['Neutral-grip lat pulldown',3,10,145,'Use a neutral grip and controlled motion.'],
+  ['Biceps curls',2,12,25,'Keep elbows close to your sides; avoid swinging.'],
+  ['Rope triceps pushdown',2,15,42.5,'Keep elbows near your sides. No dips.'],
+  ['Pallof press',2,10,10,'10 reps each side. Resist rotation; use a light, controlled load.']
  ],
  'C · Lower Endurance':[
-  ['Leg press',3,15,0,'Smooth repetitions with a stable knee position; use a comfortable range.'],
-  ['Low step-ups',3,10,0,'10 reps each leg. Use a low step and hand support if needed; no knee wobble.'],
-  ['Dumbbell Romanian deadlift',2,12,0,'Hip hinge with controlled tempo.'],
+  ['Leg press (endurance)',3,15,85,'Smooth repetitions with a stable knee position; use a comfortable range.'],
+  ['Low step-ups',2,10,0,'10 reps each leg. Use a low step and hand support if needed; no knee wobble.'],
+  ['Dumbbell Romanian deadlift (endurance)',2,12,15,'Weight per hand. Hip hinge with controlled tempo.'],
   ['Leg extension',2,15,0,'Use a comfortable range and light load; stop if the knee is uncomfortable.'],
   ['Seated calf raises',3,20,0,'Controlled full range; no bouncing.'],
-  ['Side plank',2,30,0,'30 seconds each side; keep a straight line through the body.']
+  ['Side plank',2,20,0,'20 seconds each side; keep a straight line through the body.']
  ],
  'D · Conditioning + Grip':[
   ['Stationary bike intervals',1,6,0,'5-minute easy warm-up, then 6 rounds of 1 minute hard / 2 minutes easy. Log one set when complete.'],
-  ['Wrist curls',2,15,0,'Light load and controlled motion; avoid provoking forearm or shoulder symptoms.'],
-  ['Reverse wrist curls',2,15,0,'Light load; controlled repetitions.'],
-  ['Bird dog',2,10,0,'10 reps each side. Keep hips level and move slowly.']
+  ['Wrist curls',2,15,10,'Light load and controlled motion; avoid provoking forearm or shoulder symptoms.'],
+  ['Reverse wrist curls',2,15,5,'Light load; controlled repetitions.'],
+  ['Bird dog',2,8,0,'10 reps each side. Keep hips level and move slowly.']
  ]
 };
 let baseWorkouts=currentWorkouts;
@@ -106,6 +106,10 @@ let saved=JSON.parse(localStorage.getItem(key)||'{}');let activeProgram='current
 const $=s=>document.querySelector(s);const allWorkoutNames=()=>[...Object.keys(baseWorkouts),...special];
 const themeKey='lift-log-soi-theme';
 function showProgramPicker(){$('#programPicker').classList.remove('hidden')}
+// Keep earlier endurance-day entries associated with their distinct targets.
+for (const entry of logsByProgram.enduro || []) {
+ if (entry.workout === 'C · Lower Endurance' && ['Leg press', 'Dumbbell Romanian deadlift'].includes(entry.exercise)) entry.exercise += ' (endurance)';
+}
 function chooseProgram(program){
  if(!['current','enduro'].includes(program))return;
  if(activeProgram!==program){logsByProgram[activeProgram]=logs;checksByProgram[activeProgram]=checks;activeProgram=program;logs=logsByProgram[program]||[];checks=checksByProgram[program]||[];baseWorkouts=program==='enduro'?enduroWorkouts:currentWorkouts;special=program==='enduro'?[]:['Abs','Stretching'];selected='All';viewHistory=[];currentView='home';document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='home'));document.querySelectorAll('nav button').forEach(v=>v.classList.toggle('active',v.dataset.view==='home'));fillExerciseSelect();loadExerciseDefaults();renderHome();renderRoutine();renderProgress();persist();}
