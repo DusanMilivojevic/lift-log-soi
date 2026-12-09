@@ -43,7 +43,7 @@
   <h1 id="programPickerTitle">Which program are you doing?</h1>
   <p class="lead">Your workout history stays separate for each program. You can switch programs any time.</p>
   <button class="program-choice" type="button" onclick="chooseProgram('current')"><strong>Current Workouts</strong><span>Your existing workout split and exercises</span><em>Keep training as usual →</em></button>
-  <button class="program-choice enduro" type="button" onclick="chooseProgram('enduro')"><strong>New Enduro Program</strong><span>4-day strength, endurance, core and grip plan</span><em>Train for hard enduro →</em></button>
+  <button class="program-choice enduro" type="button" onclick="chooseProgram('enduro')"><strong>New Enduro Program</strong><span>4 gym days plus 3 optional home sessions</span><em>Train for hard enduro →</em></button>
  </div>
 </div>
 <main class="app">
@@ -100,6 +100,36 @@ const enduroWorkouts={
   ['Bird dog',2,8,0,'Alternate sides. Keep hips level and move slowly.']
  ]
 };
+const enduroHomeSessions={
+ 'Home · Trunk Control':{
+  duration:'10–15 min',
+  instructions:'Do two easy rounds. Rest as needed and finish feeling like you could do another round.',
+  drills:[
+   'Dead bug — 6 slow reps per side. Keep your ribs down and move the opposite arm and leg only as far as you can control.',
+   'Glute bridge — 10 reps. Push through your feet, pause at the top, and lower slowly.',
+   'Side-lying upper-back rotation — 5 reps per side. Keep your knees together and rotate through a comfortable range.'
+  ]
+ },
+ 'Home · Balance & Footwork':{
+  duration:'10–15 min',
+  instructions:'Do two or three easy rounds beside a sturdy counter. Spend about 30 seconds on each drill.',
+  drills:[
+   'Riding-stance weight shifts — soften your knees and shift slowly forward and back over your feet.',
+   'Side steps with a pause — step sideways, briefly settle over the landing foot, then switch directions.',
+   'Single-leg hold — split the time between sides and use fingertip support as needed.',
+   'Optional slackboard — finish with 2–3 minutes of short two-foot holds beside the counter if floor drills feel steady.'
+  ]
+ },
+ 'Home · Mobility & Stretching':{
+  duration:'5–15 min',
+  instructions:'Hold each stretch for about 20 seconds per side, twice, at a gentle pull. The three stretches take about five minutes. You can repeat them after a workout or shift on another day.',
+  drills:[
+   'Calf stretch — face a wall, step one foot back, and keep the back heel down.',
+   'Standing hip-flexor stretch — take a short split stance, tuck your pelvis slightly, and shift forward gently.',
+   'Inner-thigh stretch — stand wide and shift your hips toward one side with the other leg comfortably straight.'
+  ]
+ }
+};
 let baseWorkouts=currentWorkouts;
 let special=['Abs','Stretching'];
 const key='lift-log-soi-v2';
@@ -113,7 +143,7 @@ for (const entry of logsByProgram.enduro || []) {
 }
 function chooseProgram(program){
  if(!['current','enduro'].includes(program))return;
- if(activeProgram!==program){logsByProgram[activeProgram]=logs;checksByProgram[activeProgram]=checks;activeProgram=program;logs=logsByProgram[program]||[];checks=checksByProgram[program]||[];baseWorkouts=program==='enduro'?enduroWorkouts:currentWorkouts;special=program==='enduro'?[]:['Abs','Stretching'];selected='All';viewHistory=[];currentView='home';document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='home'));document.querySelectorAll('nav button').forEach(v=>v.classList.toggle('active',v.dataset.view==='home'));fillExerciseSelect();loadExerciseDefaults();renderHome();renderRoutine();renderProgress();persist();}
+ if(activeProgram!==program){logsByProgram[activeProgram]=logs;checksByProgram[activeProgram]=checks;activeProgram=program;logs=logsByProgram[program]||[];checks=checksByProgram[program]||[];baseWorkouts=program==='enduro'?enduroWorkouts:currentWorkouts;special=program==='enduro'?Object.keys(enduroHomeSessions):['Abs','Stretching'];selected='All';viewHistory=[];currentView='home';document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='home'));document.querySelectorAll('nav button').forEach(v=>v.classList.toggle('active',v.dataset.view==='home'));fillExerciseSelect();loadExerciseDefaults();renderHome();renderRoutine();renderProgress();persist();}
  $('#activeProgramLabel').textContent='Program: '+(program==='enduro'?'New Enduro Program':'Current Workouts');
  $('#programPicker').classList.add('hidden');
 }
@@ -133,7 +163,25 @@ function openWorkout(name){selected=name;showView('routine');}
 function renderStats(){const now=new Date(),weekStart=new Date(now);weekStart.setDate(now.getDate()-((now.getDay()+6)%7));weekStart.setHours(0,0,0,0);const weekVolume=logs.filter(l=>new Date(l.date+'T12:00:00')>=weekStart).reduce((a,l)=>a+l.sets.reduce((b,s)=>b+s.weight*s.reps,0),0);let dates=[...new Set([...logs.map(x=>x.date),...checks.map(x=>x.date)])].sort().reverse();let streak=0,day=new Date();day.setHours(0,0,0,0);while(dates.includes(localDateKey(day))){streak++;day.setDate(day.getDate()-1)}let first=dates.at(-1),avg=first?((logs.length+checks.length)/Math.max(1,Math.ceil((Date.now()-new Date(first+'T12:00:00'))/604800000))).toFixed(1):0;$('#sessionCount').textContent=logs.length+checks.length;$('#weekVolume').textContent=weekVolume.toLocaleString();$('#streak').textContent=streak;$('#average').textContent=avg;const act=allWorkoutNames().map(x=>[x,workoutActivity(x)]).filter(x=>x[1]);let most=act.sort((a,b)=>b[1]-a[1])[0];let least=act.sort((a,b)=>a[1]-b[1])[0];let improvement=bestImprovement();$('#insights').innerHTML=`<div class="tip"><strong>Greatest improvement:</strong> ${improvement?improvement.name+' +'+improvement.diff+' lb in recent sessions':'log four workouts to compare progress.'}</div><div class="tip"><strong>Most trained workout:</strong> ${most?most[0]:'no workouts logged yet'}</div><div class="tip"><strong>Least trained workout:</strong> ${least?least[0]:'start logging to see this'}</div>`}
 function bestImprovement(){let best=null;allExercises().forEach(ex=>{let ls=logs.filter(l=>l.exercise===ex.name).slice(0,4);if(ls.length===4){let newW=Math.max(...ls[0].sets.map(s=>s.weight)),oldW=Math.max(...ls[3].sets.map(s=>s.weight)),diff=newW-oldW;if(diff>0&&(!best||diff>best.diff))best={name:ex.name,diff}}});return best}
 function renderRoutine(){const filterEl=$('#routineFilters'),previousScroll=filterEl.scrollLeft;const filters=['All',...allWorkoutNames()];filterEl.innerHTML=filters.map(x=>`<button type="button" class="${x===selected?'active':''}" aria-pressed="${x===selected}" onclick="selected='${x}';renderRoutine()">${x}</button>`).join('');filterEl.scrollLeft=previousScroll;const activeFilter=filterEl.querySelector('button.active');if(activeFilter){const left=activeFilter.offsetLeft-filterEl.offsetLeft,right=left+activeFilter.offsetWidth;if(left<filterEl.scrollLeft)filterEl.scrollTo({left:Math.max(0,left-12),behavior:'smooth'});else if(right>filterEl.scrollLeft+filterEl.clientWidth)filterEl.scrollTo({left:right-filterEl.clientWidth+12,behavior:'smooth'});}let isSpecial=special.includes(selected);$('#specialWorkout').innerHTML=isSpecial?renderCheckin(selected):'';let items=selected==='All'?allExercises():allExercises().filter(x=>x.workout===selected),finishedNames=new Set(logs.filter(l=>l.date===today()).map(l=>l.exercise)),active=items.filter(ex=>!finishedNames.has(ex.name)),finished=items.filter(ex=>finishedNames.has(ex.name));$('#exerciseList').classList.toggle('hidden',isSpecial);let finishedSection=finished.length?`<details class="finished-workout"><summary><span>Finished Workout</span><span class="completed-mark">${finished.length} completed today ✓</span></summary><div class="finished-list">${finished.map(ex=>exerciseCard(ex,true)).join('')}</div></details>`:'';$('#exerciseList').innerHTML=active.map(ex=>exerciseCard(ex)).join('')+finishedSection+(selected!=='All'&&!isSpecial?addExerciseCard(selected):'');}
-function renderCheckin(type){let count=checks.filter(x=>x.type===type).length,dates=new Set(checks.filter(x=>x.type===type).map(x=>x.date));let streak=0,d=new Date();d.setHours(0,0,0,0);while(dates.has(localDateKey(d))){streak++;d.setDate(d.getDate()-1)}let done=dates.has(today());return `<div class="card checkin"><div class="eyebrow">${type} check-in</div><div class="big">${count}</div><p>${streak} day ${type.toLowerCase()} streak</p><button class="btn ${done?'alt':''}" ${done?'disabled':''} onclick="checkIn('${type}')">${done?'Completed today ✓':'I did '+type.toLowerCase()+' today'}</button></div>`}
+function renderCheckin(type){
+ const dates=new Set(checks.filter(entry=>entry.type===type).map(entry=>entry.date));
+ const done=dates.has(today());
+ const session=Object.hasOwn(enduroHomeSessions,type)?enduroHomeSessions[type]:null;
+ const button=(label)=>`<button type="button" class="btn ${done?'alt':''}" ${done?'disabled':''} onclick="checkIn('${type}')">${done?'Completed today ✓':label}</button>`;
+ if(session){
+  return `<article class="card checkin">
+    <div class="eyebrow">Optional Enduro session · ${session.duration}</div>
+    <h2>${type}</h2>
+    <p>${session.instructions}</p>
+    <ul>${session.drills.map(drill=>`<li>${drill}</li>`).join('')}</ul>
+    <p>${dates.size} completed</p>
+    ${button('Mark session complete')}
+  </article>`;
+ }
+ let streak=0,date=new Date();
+ while(dates.has(localDateKey(date))){streak++;date.setDate(date.getDate()-1)}
+ return `<div class="card checkin"><div class="eyebrow">${type} check-in</div><div class="big">${checks.filter(entry=>entry.type===type).length}</div><p>${streak} day ${type.toLowerCase()} streak</p>${button('I did '+type.toLowerCase()+' today')}</div>`;
+}
 function checkIn(type){if(!checks.some(x=>x.type===type&&x.date===today())){checks.unshift({type,date:today()});persist();renderRoutine();renderHome()} }
 const modernExerciseImages={'cable lateral raises':0,'machine shoulder press':1,'chest press':2,'biceps curls':3,'vertical chest press':4,'lat pulldown':5,'rope triceps pushdown':6,'seated cable row':7,'iso lateral row':8,'reverse-grip triceps pushdown':9,'back extension':10,'squats':11,'leg press':12,'single-leg press':13,'hamstring curl':14,'calf raises':15};
 const specificExerciseImages={'cable front raises':0,'cable front rises':0,'reverse cable fly':1,'fly machine':2,'hammer curls':3,'biceps curl machine':4,'cable biceps':5,'overhead rope extension':6,'t-bar row':7,'t bar row':7,'pull up':8,'pull-up':8,'hang':9,'dead hang':9};
@@ -261,4 +309,4 @@ let wasHidden=back.classList.contains('hidden');new MutationObserver(()=>{const 
 if('ResizeObserver'in window)new ResizeObserver(measure).observe(back);
 measure();setTimeout(measure,250);
 })();
-</script><script src="./coaching.js?v=3"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=2"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=37").catch(()=>{});</script></body></html>
+</script><script src="./coaching.js?v=3"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=3"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=38").catch(()=>{});</script></body></html>

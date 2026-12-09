@@ -26,3 +26,16 @@ test("rejects invalid dates and out-of-range sets",()=>{
 test("rejects invalid custom exercise plans",()=>{
  assert.equal(tools.validateData({...validData,custom:[{name:"Curl",workout:"Back",sets:0,reps:10,weight:40}]}).ok,false);
 });
+
+test("preserves Enduro exercise logs and home-session check-ins through backup validation",()=>{
+ const data={
+  ...validData,
+  logsByProgram:{current:validData.logs,enduro:[{...validData.logs[0],workout:"A · Lower Strength"}]},
+  checksByProgram:{current:validData.checks,enduro:[{type:"Home · Trunk Control",date:"2026-12-02"}]}
+ };
+ const backup=tools.makeBackup(data);
+ assert.deepEqual(tools.validateBackup(backup).backup.data,data);
+ assert.equal(tools.validateData({
+  ...data,checksByProgram:{...data.checksByProgram,enduro:[{type:"<img>",date:"2026-12-02"}]}
+ }).ok,false);
+});

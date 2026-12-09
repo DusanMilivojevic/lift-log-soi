@@ -75,3 +75,34 @@ test("malicious backup text is rejected without changing local workout data", as
   await expect(page.locator("img[src='x']")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem("lift-log-soi-v2"))).toBe(before);
 });
+
+test("Enduro home sessions can be completed and stay in the Enduro program", async ({ page }) => {
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto("/");
+  await page.getByRole("button", { name: "New Enduro Program" }).click();
+  await page.locator("nav button[data-view='routine']").click();
+
+  const filters = page.locator("#routineFilters");
+  const workout = page.locator("#specialWorkout");
+  await expect(filters.getByRole("button", { name: "A · Lower Strength" })).toBeVisible();
+  for (const [name, drill] of [
+    ["Home · Trunk Control", "Dead bug"],
+    ["Home · Balance & Footwork", "Optional slackboard"],
+    ["Home · Mobility & Stretching", "Calf stretch"]
+  ]) {
+    await filters.getByRole("button", { name }).click();
+    await expect(workout.getByRole("heading", { name })).toBeVisible();
+    await expect(workout).toContainText(drill);
+    await workout.getByRole("button", { name: "Mark session complete" }).click();
+    await expect(workout.getByRole("button", { name: "Completed today" })).toBeDisabled();
+  }
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("lift-log-soi-v2")));
+  expect(saved.checksByProgram.enduro).toHaveLength(3);
+  expect(saved.checksByProgram.current).toHaveLength(0);
+
+  await page.locator("nav button[data-view='home']").click();
+  await page.getByRole("button", { name: "Switch training program" }).click();
+  await page.getByRole("button", { name: "Current Workouts" }).click();
+  await page.locator("nav button[data-view='routine']").click();
+  await expect(filters.getByRole("button", { name: "Home · Trunk Control" })).toHaveCount(0);
+});

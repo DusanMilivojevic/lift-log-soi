@@ -45,7 +45,25 @@
         !Object.entries(data.exerciseOverrides).every(([name,plan])=>validText(name,120,true)&&validPlan(plan)))
         return{ok:false,error:"Exercise settings in this backup are invalid. Nothing was imported."};
     }
-    return{ok:true,data:{logs:data.logs,custom:data.custom,checks:data.checks,exerciseOverrides:isObject(data.exerciseOverrides)?data.exerciseOverrides:{}}};
+    const result={logs:data.logs,custom:data.custom,checks:data.checks,exerciseOverrides:isObject(data.exerciseOverrides)?data.exerciseOverrides:{}};
+    if(data.logsByProgram!==undefined||data.checksByProgram!==undefined){
+      const logs=data.logsByProgram,checks=data.checksByProgram;
+      if((logs!==undefined&&!isObject(logs))||(checks!==undefined&&!isObject(checks)))
+        return{ok:false,error:"Program history in this backup is invalid. Nothing was imported."};
+      result.logsByProgram={};
+      result.checksByProgram={};
+      for(const program of ["current","enduro"]){
+        const history=validateData({
+          logs:logs&&Object.hasOwn(logs,program)?logs[program]:program==="current"?data.logs:[],
+          checks:checks&&Object.hasOwn(checks,program)?checks[program]:program==="current"?data.checks:[],
+          custom:[]
+        });
+        if(!history.ok)return history;
+        result.logsByProgram[program]=history.data.logs;
+        result.checksByProgram[program]=history.data.checks;
+      }
+    }
+    return{ok:true,data:result};
   }
   function validateBackup(backup){
     if(!isObject(backup)||backup.format!=="lift-log-soi-backup"||backup.version!==1)return{ok:false,error:"This file is not a supported Lift Log backup."};
@@ -77,7 +95,8 @@
     reader.onload=()=>{
       let parsed;try{parsed=JSON.parse(String(reader.result))}catch(_){if(status)status.textContent="That file is not valid JSON.";return}
       const checked=validateBackup(parsed);if(!checked.ok){if(status)status.textContent=checked.error;return}
-      const count=checked.backup.data.logs.length;
+      const backupData=checked.backup.data;
+      const count=backupData.logsByProgram?backupData.logsByProgram.current.length+backupData.logsByProgram.enduro.length:backupData.logs.length;
       if(!confirm("Restore "+count+" exercise logs from this backup? This replaces the workout data currently on this device. Export your current data first if you want to keep it."))return;
       const keys=[DATA_KEY,THEME_KEY,TIMER_KEY],before=keys.map(key=>localStorage.getItem(key));
       try{
