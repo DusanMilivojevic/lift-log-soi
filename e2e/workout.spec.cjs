@@ -92,7 +92,7 @@ test("Enduro home sessions can be completed and stay in the Enduro program", asy
   ]) {
     await filters.getByRole("button", { name }).click();
     await expect(workout.getByRole("heading", { name })).toBeVisible();
-    await expect(workout).toContainText(drill);
+    await expect(page.locator("#exerciseList")).toContainText(drill);
     await workout.getByRole("button", { name: "Mark session complete" }).click();
     await expect(workout.getByRole("button", { name: "Completed today" })).toBeDisabled();
   }
@@ -105,4 +105,40 @@ test("Enduro home sessions can be completed and stay in the Enduro program", asy
   await page.getByRole("button", { name: "Current Workouts" }).click();
   await page.locator("nav button[data-view='routine']").click();
   await expect(filters.getByRole("button", { name: "Home · Trunk Control" })).toHaveCount(0);
+});
+
+test("home exercises log planned repetitions and seconds using the regular set wheel", async ({ page }) => {
+  page.on("dialog", dialog => dialog.accept());
+  await page.goto("/");
+  await page.getByRole("button", { name: "New Enduro Program" }).click();
+  await page.locator("nav button[data-view='routine']").click();
+  const filters = page.locator("#routineFilters");
+  const cards = page.locator("#exerciseList .exercise");
+  const rows = page.locator("#sets .set");
+  await filters.getByRole("button", { name: "Home · Trunk Control" }).click();
+  const deadBug = cards.filter({ hasText: "Dead bug (Home)" });
+  await expect(deadBug).toContainText("2 sets × 8 reps per side");
+  await deadBug.getByRole("button", { name: "Start" }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first().getByText("8reps", { exact: true })).toBeVisible();
+  await page.locator("#log button[onclick='saveLog()']").click();
+
+  await filters.getByRole("button", { name: "Home · Mobility & Stretching" }).click();
+  const calfStretch = cards.filter({ hasText: "Calf stretch" });
+  await expect(calfStretch).toContainText("2 sets × 20 sec per side");
+  await calfStretch.getByRole("button", { name: "Start" }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first().getByText("Weight (lb)", { exact: true })).toHaveCount(0);
+  await rows.first().getByRole("button", { name: "Tap to change seconds" }).press("ArrowUp");
+  await expect(rows.last().getByText("21sec", { exact: true })).toBeVisible();
+  await page.locator("#log button[onclick='saveLog()']").click();
+  await page.locator("nav button[data-view='progress']").click();
+  const latest = page.locator("#recentLogs .log-item").first();
+  await expect(latest).toContainText("Calf stretch");
+  await expect(latest).toContainText("21 sec | 21 sec");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("lift-log-soi-v2")));
+  expect(saved.logsByProgram.enduro.map(({ exercise, sets }) => [exercise, sets])).toEqual([
+    ["Calf stretch", [{ weight: 0, reps: 21 }, { weight: 0, reps: 21 }]],
+    ["Dead bug (Home)", [{ weight: 0, reps: 8 }, { weight: 0, reps: 8 }]]
+  ]);
 });
