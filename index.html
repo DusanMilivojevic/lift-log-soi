@@ -48,7 +48,7 @@
   <h1 id="programPickerTitle">Which program are you doing?</h1>
   <p class="lead">Your workout history stays separate for each program. You can switch programs any time.</p>
   <button class="program-choice" type="button" onclick="chooseProgram('current')"><strong>Current Workouts</strong><span>Your existing workout split and exercises</span><em>Keep training as usual →</em></button>
-  <button class="program-choice enduro" type="button" onclick="chooseProgram('enduro')"><strong>New Enduro Program</strong><span>5 gym days including optional Day E, plus 3 short home sessions</span><em>Train for hard enduro →</em></button>
+  <button class="program-choice enduro" type="button" onclick="chooseProgram('enduro')"><strong>New Enduro Program</strong><span>6 training days · 3 optional home swaps · 1 rest day</span><em>Train for hard enduro →</em></button>
  </div>
 </div>
 <main class="app">
@@ -74,41 +74,68 @@ const currentWorkouts={
 };
 const enduroWorkouts={
  'A · Lower Strength':[
-  ['Leg press',3,10,95,'Main strength movement. Use a controlled range that feels stable; stop if knee pain or instability appears.'],
-  ['Dumbbell Romanian deadlift',3,10,20,'Weight per hand. Hinge at the hips, keep a soft knee bend, and keep the dumbbells close to your legs.'],
-  ['Supported split squat',2,8,0,'8 reps each leg. Hold a stable support and use a comfortable range; skip if the knee feels unstable.'],
-  ['Single-leg press',2,12,50,'10–12 reps per leg. Use 50 lb if you are on the same machine. Keep your hips against the pad and lower slowly through a steady range.'],
-  ['Seated hamstring curl',3,12,65,'Control both directions; avoid bouncing.'],
-  ['Standing calf raise',3,20,0,'Full comfortable range with a brief pause at the top.'],
-  ['Dead bug',2,8,0,'8 reps each side. Keep the lower back gently controlled against the floor.']
+  ['Leg press',3,10,95,'Use a stable depth with hips against the pad. Stop if the knee feels unstable.'],
+  ['Dumbbell Romanian deadlift',3,10,20,'Weight per hand. Hinge with soft knees and keep the weights close.'],
+  ['Single-leg press',2,10,50,'Use the same machine and keep hips level.',null,true],
+  ['Seated hamstring curl',3,12,65,'Control the return without lifting your hips.'],
+  ['Standing calf raise',3,15,0,'Pause at the top and lower slowly.','reps'],
+  ['Pallof press',2,12,10,'Resist the pull of the cable without twisting.',null,true]
  ],
- 'B · Upper + Core':[
-  ['Chest press',3,10,100,'8–12 reps. Comfortable range only; stop if the right AC joint becomes painful.'],
-  ['Chest-supported row',3,10,0,'10–12 reps. Choose a trial machine load for 10 clean reps. Keep chest supported and avoid shrugging.'],
-  ['Neutral-grip lat pulldown',3,10,145,'Use a neutral grip and controlled motion.'],
-  ['Biceps curls',2,12,25,'Keep elbows close to your sides; avoid swinging.'],
-  ['Rope triceps pushdown',2,15,42.5,'Keep elbows near your sides. No dips.'],
-  ['Pallof press',2,10,10,'10 reps each side. Resist rotation; use a light, controlled load.']
+ 'B · Upper Strength':[
+  ['Shoulder blade setting',2,8,0,'Arms relaxed. Gently draw shoulder blades back, pause 3 seconds and release. Skip if painful or unstable.','reps'],
+  ['Chest press',3,10,100,'Use your familiar machine and a comfortable range. Stop for shoulder pain or slipping.'],
+  ['Neutral-grip lat pulldown',3,10,145,'Pull smoothly with palms facing in. Avoid hanging at the top.'],
+  ['Chest-supported row',3,10,0,'Choose a light first load and record it. Keep your chest supported.'],
+  ['Cable lateral raises',2,12,5,'Raise only through a pain-free, stable arc.',null,true],
+  ['Reverse cable fly',2,12,5,'Use a light load. Stop with arms in line with the torso.'],
+  ['Hammer curls',2,12,25,'Weight per hand. Keep elbows near your sides.'],
+  ['Rope triceps pushdown',2,12,42.5,'Keep upper arms still. No dips.'],
+  ['Hand gripper hold',2,20,0,'Squeeze a soft ball or gripper moderately. Release well before fatigue.','sec',true]
  ],
- 'C · Lower Endurance':[
-  ['Leg press (endurance)',3,15,85,'Smooth repetitions with a stable knee position; use a comfortable range.'],
-  ['Low step-ups',2,10,0,'10 reps each leg. Use a low step and hand support if needed; no knee wobble.'],
-  ['Dumbbell Romanian deadlift (endurance)',2,12,15,'Weight per hand. Hip hinge with controlled tempo.'],
-  ['Leg extension',2,15,0,'Use a comfortable range and light load; stop if the knee is uncomfortable.'],
-  ['Seated calf raises',3,20,0,'Controlled full range; no bouncing.'],
-  ['Side plank',2,20,0,'20 seconds each side; keep a straight line through the body.']
+ 'C · Aerobic Base + Balance':[
+  ['Single-leg hold (gym)',2,20,0,'Stand beside a fixed rail. Keep fingertips on it and use a soft knee. Stop if it buckles.','sec',true],
+  ['Stationary bike (steady)',1,35,0,'Ride 5 easy minutes, 27 at conversational pace and 3 easy. Log total minutes.','min'],
+  ['Dead bug',2,8,0,'Keep arms relaxed if needed. Lower one heel at a time without arching.','reps',true],
+  ['Mobility flow',1,4,0,'Spend one minute each on ankle rocks, gentle hip-flexor stretches, hip rotations and upper-back rotations. Split time evenly between sides.','min']
  ],
- 'D · Conditioning + Grip':[
-  ['Stationary bike intervals',1,6,0,'5-minute easy warm-up, then 6 rounds of 1 minute hard / 2 minutes easy. Log one set when complete.'],
-  ['Wrist curls',2,15,10,'Light load and controlled motion; avoid provoking forearm or shoulder symptoms.'],
-  ['Reverse wrist curls',2,15,5,'Light load; controlled repetitions.'],
-  ['Bird dog',2,8,0,'Alternate sides. Keep hips level and move slowly.']
+ 'D · Lower Endurance + Power':[
+  ['Riding-stance weight shifts (gym)',2,8,0,'Use a rail. Shift forward and back with soft knees and feet flat. One round trip counts as one rep.','reps'],
+  ['Seated bike accelerations',5,6,0,'Warm up for 5 minutes. Accelerate smoothly for 6 seconds, then spin easily for 90 seconds. Stay seated and below maximum effort.','sec'],
+  ['Supported split squat',2,8,0,'Keep a hand on a rail. If unsteady, use the single-leg press only if stable and comfortable.','reps',true],
+  ['Seated hamstring curl (endurance)',2,15,50,'Use a lighter load than Day A. Lower slowly.'],
+  ['Glute bridge (gym)',2,15,0,'Push through your feet, squeeze glutes and stop before the lower back arches.','reps'],
+  ['Hip adduction machine',2,15,0,'Start light. Bring knees together without forcing the stretch.'],
+  ['Hip abduction machine',2,15,0,'Start light. Press knees apart without rocking the pelvis.'],
+  ['Seated calf raises',2,20,0,'Start with a light load and pause at the top.'],
+  ['Tibialis raises',2,15,0,'Lean against a wall with heels planted. Lift your toes and lower slowly.','reps']
  ],
- 'E · Aerobic Base + Strength (Optional)':[
-  ['Stationary bike (steady)',1,25,0,'Ride for 25 minutes total. Start with 5 easy minutes, then settle into a pace where you can speak in full sentences. Finish with 3 easy minutes.', 'min'],
-  ['Seated cable row (endurance)',3,12,80,'Start at 80 lb on the same machine you logged at 100 lb. Use a neutral grip, pull toward your lower ribs, and finish each set with about 3 reps in reserve.'],
-  ['Back extension (endurance)',3,12,0,'Start with bodyweight. Hinge at the hips and stop when your torso lines up with your legs. Keep the reps slow and controlled.']
+ 'E · Upper Endurance + Shoulders':[
+  ['Shoulder blade setting (endurance)',2,10,0,'Relax arms, gently draw shoulder blades back and release after 3 seconds. Stop if painful or unstable.','reps'],
+  ['Chest press (endurance)',3,15,75,'Keep the motion smooth and stop before shoulder discomfort.'],
+  ['Seated cable row (endurance)',3,12,80,'Use a neutral grip. Finish with 3 reps in reserve.'],
+  ['Neutral-grip lat pulldown (endurance)',2,15,110,'Keep your ribs down and avoid shrugging.'],
+  ['Cable lateral raises (endurance)',2,15,5,'Stay within a comfortable range. Lower the load if needed.',null,true],
+  ['Reverse cable fly (endurance)',2,15,5,'Keep shoulders relaxed. Stop at torso level.'],
+  ['Biceps curls',2,15,20,'Use controlled reps without swinging.'],
+  ['Rope triceps pushdown (endurance)',2,15,35,'Use a smooth return with elbows close.']
+ ],
+ 'F · Conditioning + Grip':[
+  ['Bird dog',2,6,0,'Hold each rep 5 seconds with level hips. If loading the shoulder is uncomfortable, use a standing hip hinge against a wall instead.','reps',true],
+  ['Supine heel taps',2,10,0,'Lie on your back with knees raised and bent. Alternate tapping heels lightly without arching.','reps',true],
+  ['Stationary bike intervals',1,6,0,'Warm up 5 minutes. Do 6 rounds of 1 minute hard and 2 easy. Cool down 5 minutes. Log completed rounds.','rounds'],
+  ['Wrist curls',2,15,10,'Support forearms and keep resistance light.'],
+  ['Reverse wrist curls',2,15,5,'Lift knuckles slowly without moving forearms.'],
+  ['Hand gripper hold (endurance)',2,20,0,'Use a soft ball or moderate gripper. Stop well before failure.','sec',true],
+  ['Finger band extensions',2,20,0,'Open fingers against a light band. Return slowly.','reps',true]
  ]
+};
+const enduroGuidance={
+ A:'40–45 min · Start with 5 easy minutes. Rest 90 seconds on big lifts and leave 2–3 reps in reserve.',
+ B:'40–45 min · Use stable, pain-free ranges only. Alternate curls and pushdowns. Stop if your shoulder slips or hurts.',
+ C:'45 min · Balance first while fresh. Keep the bike easy enough to talk in sentences.',
+ D:'40–45 min · Stay supported. Skip unstable knee movements. Use the bike recovery time in full.',
+ E:'35–45 min · Choose lighter weights. Leave 3 reps in reserve and skip any movement that feels unstable.',
+ F:'40–45 min · A hard trail ride replaces this session. Skip grip fatigue before riding. Rest after Day F.'
 };
 const enduroHomeSessions={
  'Home · Trunk Control':{
@@ -161,7 +188,7 @@ function setTheme(theme){const allowed=['forest','ocean','sunset','purple'];if(!
 function persist(){logsByProgram[activeProgram]=logs;checksByProgram[activeProgram]=checks;localStorage.setItem(key,JSON.stringify({logs:logsByProgram.current||[],checks:checksByProgram.current||[],logsByProgram,checksByProgram,custom,exerciseOverrides,activeProgram}));}
 function formatDate(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});}
 function localDateKey(date=new Date()){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0')}function today(){return localDateKey()}
-function allExercises(){let list=[];for(const [workout,items] of Object.entries(baseWorkouts))items.forEach(x=>list.push({workout,name:x[0],sets:x[1],reps:x[2],weight:x[3],notes:x[4],unit:x[5],builtIn:true}));if(activeProgram==='enduro'){
+function allExercises(){let list=[];for(const [workout,items] of Object.entries(baseWorkouts))items.forEach(x=>list.push({workout,name:x[0],sets:x[1],reps:x[2],weight:x[3],notes:x[4],unit:x[5],perSide:x[6],builtIn:true}));if(activeProgram==='enduro'){
  for(const [workout,session] of Object.entries(enduroHomeSessions)){
   for(const [name,sets,reps,unit,perSide,notes] of session.drills){
    list.push({workout,name,sets,reps,weight:0,unit,perSide,notes,builtIn:true});
@@ -178,7 +205,8 @@ function renderHome(){const names=allWorkoutNames();$('#homeWorkouts').innerHTML
 function openWorkout(name){selected=name;showView('routine');}
 function renderStats(){const now=new Date(),weekStart=new Date(now);weekStart.setDate(now.getDate()-((now.getDay()+6)%7));weekStart.setHours(0,0,0,0);const weekVolume=logs.filter(l=>new Date(l.date+'T12:00:00')>=weekStart).reduce((a,l)=>a+l.sets.reduce((b,s)=>b+s.weight*s.reps,0),0);let dates=[...new Set([...logs.map(x=>x.date),...checks.map(x=>x.date)])].sort().reverse();let streak=0,day=new Date();day.setHours(0,0,0,0);while(dates.includes(localDateKey(day))){streak++;day.setDate(day.getDate()-1)}let first=dates.at(-1),avg=first?((logs.length+checks.length)/Math.max(1,Math.ceil((Date.now()-new Date(first+'T12:00:00'))/604800000))).toFixed(1):0;$('#sessionCount').textContent=logs.length+checks.length;$('#weekVolume').textContent=weekVolume.toLocaleString();$('#streak').textContent=streak;$('#average').textContent=avg;const act=allWorkoutNames().map(x=>[x,workoutActivity(x)]).filter(x=>x[1]);let most=act.sort((a,b)=>b[1]-a[1])[0];let least=act.sort((a,b)=>a[1]-b[1])[0];let improvement=bestImprovement();$('#insights').innerHTML=`<div class="tip"><strong>Greatest improvement:</strong> ${improvement?improvement.name+' +'+improvement.diff+' lb in recent sessions':'log four workouts to compare progress.'}</div><div class="tip"><strong>Most trained workout:</strong> ${most?most[0]:'no workouts logged yet'}</div><div class="tip"><strong>Least trained workout:</strong> ${least?least[0]:'start logging to see this'}</div>`}
 function bestImprovement(){let best=null;allExercises().forEach(ex=>{let ls=logs.filter(l=>l.exercise===ex.name).slice(0,4);if(ls.length===4){let newW=Math.max(...ls[0].sets.map(s=>s.weight)),oldW=Math.max(...ls[3].sets.map(s=>s.weight)),diff=newW-oldW;if(diff>0&&(!best||diff>best.diff))best={name:ex.name,diff}}});return best}
-function renderRoutine(){const filterEl=$('#routineFilters'),previousScroll=filterEl.scrollLeft;const filters=['All',...allWorkoutNames()];filterEl.innerHTML=filters.map(x=>`<button type="button" class="${x===selected?'active':''}" aria-pressed="${x===selected}" onclick="selected='${x}';renderRoutine()">${x}</button>`).join('');filterEl.scrollLeft=previousScroll;const activeFilter=filterEl.querySelector('button.active');if(activeFilter){const left=activeFilter.offsetLeft-filterEl.offsetLeft,right=left+activeFilter.offsetWidth;if(left<filterEl.scrollLeft)filterEl.scrollTo({left:Math.max(0,left-12),behavior:'smooth'});else if(right>filterEl.scrollLeft+filterEl.clientWidth)filterEl.scrollTo({left:right-filterEl.clientWidth+12,behavior:'smooth'});}let isSpecial=special.includes(selected);$('#specialWorkout').innerHTML=isSpecial?renderCheckin(selected):'';let items=selected==='All'?allExercises():allExercises().filter(x=>x.workout===selected),finishedNames=new Set(logs.filter(l=>l.date===today()).map(l=>l.exercise)),active=items.filter(ex=>!finishedNames.has(ex.name)),finished=items.filter(ex=>finishedNames.has(ex.name));$('#exerciseList').classList.toggle('hidden',isSpecial&&!items.length);let finishedSection=finished.length?`<details class="finished-workout"><summary><span>Finished Workout</span><span class="completed-mark">${finished.length} completed today ✓</span></summary><div class="finished-list">${finished.map(ex=>exerciseCard(ex,true)).join('')}</div></details>`:'';$('#exerciseList').innerHTML=active.map(ex=>exerciseCard(ex)).join('')+finishedSection+(selected!=='All'&&!isSpecial?addExerciseCard(selected):'');}
+function renderRoutine(){const filterEl=$('#routineFilters'),previousScroll=filterEl.scrollLeft;const filters=['All',...allWorkoutNames()];filterEl.innerHTML=filters.map(x=>`<button type="button" class="${x===selected?'active':''}" aria-pressed="${x===selected}" onclick="selected='${x}';renderRoutine()">${x}</button>`).join('');filterEl.scrollLeft=previousScroll;const activeFilter=filterEl.querySelector('button.active');if(activeFilter){const left=activeFilter.offsetLeft-filterEl.offsetLeft,right=left+activeFilter.offsetWidth;if(left<filterEl.scrollLeft)filterEl.scrollTo({left:Math.max(0,left-12),behavior:'smooth'});else if(right>filterEl.scrollLeft+filterEl.clientWidth)filterEl.scrollTo({left:right-filterEl.clientWidth+12,behavior:'smooth'});}let isSpecial=special.includes(selected);$('#specialWorkout').innerHTML=isSpecial?renderCheckin(selected):'';let items=selected==='All'?allExercises():allExercises().filter(x=>x.workout===selected),finishedNames=new Set(logs.filter(l=>l.date===today()).map(l=>l.exercise)),active=items.filter(ex=>!finishedNames.has(ex.name)),finished=items.filter(ex=>finishedNames.has(ex.name));$('#exerciseList').classList.toggle('hidden',isSpecial&&!items.length);let finishedSection=finished.length?`<details class="finished-workout"><summary><span>Finished Workout</span><span class="completed-mark">${finished.length} completed today ✓</span></summary><div class="finished-list">${finished.map(ex=>exerciseCard(ex,true)).join('')}</div></details>`:'';const guide=activeProgram==='enduro' && enduroGuidance[selected[0]] && selected!=='All' ? '<p class="recommend">'+enduroGuidance[selected[0]]+'</p>':'';
+$('#exerciseList').innerHTML=guide+active.map(ex=>exerciseCard(ex)).join('')+finishedSection+(selected!=='All'&&!isSpecial?addExerciseCard(selected):'');}
 function renderCheckin(type){
  const dates=new Set(checks.filter(entry=>entry.type===type).map(entry=>entry.date));
  const done=dates.has(today());
@@ -217,6 +245,7 @@ const enduroExerciseImages = {
  "bird dog": 13,
  "chest-supported row": 14,
  "stationary bike (steady)": 10,
+ "seated bike accelerations": 10,
  "standing calf raise": 15
 };
 const enduroHomeExerciseImages = {
@@ -231,7 +260,7 @@ const enduroHomeExerciseImages = {
  "inner-thigh stretch": 8
 };
 function exerciseThumb(name) {
- if(name==='Dead bug (Home)')name='Dead bug';
+ name=name.replace(/ \((Home|gym)\)$/, '');
  let key = name.trim().toLowerCase().replace(/ \(endurance\)$/, '');
  for (const [sheet, photos, columns, rows] of [['enduro-home',enduroHomeExerciseImages,3,3],['enduro',enduroExerciseImages,4,4],['specific',specificExerciseImages,5,2],['modern',modernExerciseImages,4,4]]) {
   if (!Object.hasOwn(photos,key)) continue;
@@ -243,7 +272,8 @@ function exerciseThumb(name) {
  return '';
 }
 function exercisePlan(ex){
- const target=`${ex.sets} sets × ${ex.reps} ${ex.unit||'reps'}${ex.perSide?' per side':''}`;
+ const target=`${ex.sets} ${ex.sets===1?'set':'sets'} × ${ex.reps} ${ex.unit||'reps'}${ex.perSide?' per side':''}`;
+ if(activeProgram==='enduro'&&!ex.unit&&!ex.weight)return target+' · choose load';
  return ex.unit?target:`${target} · ${ex.weight?ex.weight+' lb':'bodyweight'}`;
 }
 function setSummary(sets,ex){
@@ -253,12 +283,12 @@ function exerciseCard(ex,finished=false){let rec=progression(ex.name,ex.weight,e
 function addExerciseCard(workout){return `<article class="card exercise"><div class="exercise-head"><div><div class="eyebrow">${workout}</div><div class="name">Add an exercise</div><div class="meta">Choose its name, starting plan, and notes.</div></div><button class="btn small" onclick="createExercise('${workout}')">+ Create</button></div></article>`}
 function esc(s){return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/[\r\n]/g," ").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 function createExercise(workout){let name=prompt('Exercise name:');if(!name)return;name=name.trim();if(!name)return;if(exByName(name)){alert('An exercise with that name already exists.');return}let setsRaw=prompt('How many sets?',3),repsRaw=prompt('Starting target reps?',10),weightRaw=prompt('Starting weight in lb (use 0 for bodyweight):',0);if([setsRaw,repsRaw,weightRaw].some(x=>x===null))return;let sets=Number(setsRaw),reps=Number(repsRaw),weight=Number(weightRaw),notes=prompt('Notes / form cues (optional):')||'';if(!Number.isInteger(sets)||sets<1||sets>20||!Number.isInteger(reps)||reps<1||reps>100||!Number.isFinite(weight)||weight<0||weight>2000){alert('Please enter valid targets: 1–20 sets, 1–100 reps, and 0–2000 lb.');return}custom.push({workout,name,sets,reps,weight,notes});persist();renderRoutine();fillExerciseSelect()}
-const durationUnits={sec:'seconds',min:'minutes'};
+const durationUnits={sec:'seconds',min:'minutes',rounds:'rounds'};
 function editExercise(name){let ex=exByName(name);if(!ex)return;let setsRaw=prompt('Planned sets:',ex.sets),repsRaw=prompt('Target '+(durationUnits[ex.unit]||'reps')+(ex.perSide?' per side':'')+':',ex.reps),weightRaw=ex.unit?0:prompt('Target weight in lb (0 for bodyweight):',ex.weight),notes=prompt('Notes / form cues:',ex.notes||'');if([setsRaw,repsRaw,weightRaw,notes].some(x=>x===null))return;let sets=Number(setsRaw),reps=Number(repsRaw),weight=Number(weightRaw);if(!Number.isInteger(sets)||sets<1||sets>20||!Number.isInteger(reps)||reps<1||reps>100||!Number.isFinite(weight)||weight<0||weight>2000){alert('Please enter valid targets: 1–20 sets, 1–100 reps, and 0–2000 lb.');return}exerciseOverrides[name]={sets,reps,weight,notes};if(!ex.builtIn){let customEx=custom.find(x=>x.name===name);if(customEx)Object.assign(customEx,{sets,reps,weight,notes})}persist();renderRoutine();fillExerciseSelect();if($('#logExercise').value===name)loadExerciseDefaults()}
 function fillExerciseSelect(){let current=$('#logExercise').value;$('#logExercise').innerHTML=allExercises().map(x=>`<option value="${x.name}">${x.name} — ${x.workout}</option>`).join('');if(current&&exByName(current))$('#logExercise').value=current}
 function prefillLog(name){showView('log');fillExerciseSelect();$('#logExercise').value=name;loadExerciseDefaults()}
 function loadExerciseDefaults(){let ex=exByName($('#logExercise').value);if(!ex)return;$('#log .lead').textContent=ex.unit?'Enter the '+(durationUnits[ex.unit]||'reps')+' you completed for each set.':'Enter the weight and reps you completed for every set.';let previous=logs.find(l=>l.exercise===ex.name),defaults=previous?.sets?.length?previous.sets:null;$('#sets').innerHTML='';for(let i=0;i<ex.sets;i++){let prior=defaults?.[i]||defaults?.[defaults.length-1];addSet(prior?prior.weight:ex.weight,prior?prior.reps:ex.reps)}$('#recommendation').textContent=progression(ex.name,ex.weight,ex.reps,ex.sets).text;renderLogProgress()}
-function makeWheel(kind,value){const unit=kind==='weight'?'lb':kind;let step=kind==='weight'?5:1,max=kind==='weight'?500:durationUnits[kind]?100:50,num=Math.max(0,Number(value)||0),values=[];for(let v=0;v<=max;v+=step)values.push(v);if(!values.includes(num)){values.push(num);values.sort((a,b)=>a-b)}return '<div class="wheel-compact" role="button" tabindex="0" aria-expanded="false" aria-label="Tap to change '+(kind==='weight'?'weight':durationUnits[kind]||'reps')+'">'+num+'<small>'+unit+'</small></div><div class="wheel" role="listbox" data-unit="'+unit+'" data-max="'+max+'" aria-label="'+(kind==='weight'?'Weight in pounds':kind==='sec'?'Seconds':kind==='min'?'Minutes':'Repetitions')+'" tabindex="0"><div class="wheel-spacer"></div>'+values.map(v=>'<div class="wheel-option'+(v===num?' selected':'')+'" role="option" aria-selected="'+(v===num)+'" data-value="'+v+'">'+v+'</div>').join('')+'<div class="wheel-spacer"></div></div><div class="wheel-hint">'+(kind==='weight'?'Tap a value or drag':'Tap a value or drag')+'</div>'}
+function makeWheel(kind,value){const unit=kind==='weight'?'lb':kind;let step=kind==='weight'?5:1,max=kind==='weight'?500:durationUnits[kind]?100:50,num=Math.max(0,Number(value)||0),values=[];for(let v=0;v<=max;v+=step)values.push(v);if(!values.includes(num)){values.push(num);values.sort((a,b)=>a-b)}return '<div class="wheel-compact" role="button" tabindex="0" aria-expanded="false" aria-label="Tap to change '+(kind==='weight'?'weight':durationUnits[kind]||'reps')+'">'+num+'<small>'+unit+'</small></div><div class="wheel" role="listbox" data-unit="'+unit+'" data-max="'+max+'" aria-label="'+(kind==='weight'?'Weight in pounds':kind==='sec'?'Seconds':kind==='min'?'Minutes':kind==='rounds'?'Rounds':'Repetitions')+'" tabindex="0"><div class="wheel-spacer"></div>'+values.map(v=>'<div class="wheel-option'+(v===num?' selected':'')+'" role="option" aria-selected="'+(v===num)+'" data-value="'+v+'">'+v+'</div>').join('')+'<div class="wheel-spacer"></div></div><div class="wheel-hint">'+(kind==='weight'?'Tap a value or drag':'Tap a value or drag')+'</div>'}
 function openWheel(field){if(!field||field.classList.contains('open'))return;const wheel=field.querySelector('.wheel'),input=field.querySelector('input'),compact=field.querySelector('.wheel-compact');const center=()=>{const option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===Number(input.value));if(option)wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2};const onExpand=e=>{if(e.propertyName!=='max-height')return;wheel.removeEventListener('transitionend',onExpand);center()};wheel.addEventListener('transitionend',onExpand);field.classList.add('open');if(compact)compact.setAttribute('aria-expanded','true');requestAnimationFrame(()=>requestAnimationFrame(()=>{center();wheel.focus({preventScroll:true})}))}
 function closeWheel(field){if(field){field.classList.remove('open');field.classList.remove('dragging');const compact=field.querySelector('.wheel-compact');if(compact)compact.setAttribute('aria-expanded','false')}}
 function setWheelValue(wheel,input,value){const max=Number(wheel.dataset.max);const number=Math.max(0,Math.min(max,Number(value)||0));let option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===number);if(!option){option=document.createElement('div');option.className='wheel-option';option.setAttribute('role','option');option.dataset.value=String(number);option.textContent=String(number);option.setAttribute('aria-selected','false');const options=[...wheel.querySelectorAll('.wheel-option')],next=options.find(el=>Number(el.dataset.value)>number);wheel.insertBefore(option,next||wheel.lastElementChild)}input.value=String(number);const options=[...wheel.querySelectorAll('.wheel-option')];options.forEach(el=>{const active=el===option;el.classList.toggle('selected',active);el.setAttribute('aria-selected',String(active))});const compact=wheel.parentElement.querySelector('.wheel-compact');if(compact)compact.innerHTML=String(number)+'<small>'+wheel.dataset.unit+'</small>';if(wheel.parentElement.classList.contains('open'))wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2}
@@ -318,7 +348,7 @@ function bindWheel(wheel,input){
  const div=document.createElement('div');
  div.className=ex?.unit?'set home-set':'set';
  const field=(kind,label,value,hidden=false)=>`<div class="wheel-field"${hidden?' hidden':''}>${hidden?'':`<label>${label}</label>${makeWheel(kind,value)}`}<input type="hidden" value="${Number(value)||0}"></div>`;
- const label=ex?.unit==='sec'?'Seconds':ex?.unit==='min'?'Minutes':'Reps';
+ const label=ex?.unit==='sec'?'Seconds':ex?.unit==='min'?'Minutes':ex?.unit==='rounds'?'Rounds':'Reps';
  div.innerHTML=`<div class="setno">${sets.children.length+1}</div>${field('weight','Weight (lb)',ex?.unit?0:weight,Boolean(ex?.unit))}${field(ex?.unit||'reps',label+(ex?.perSide?' per side':''),reps)}<button class="btn danger" title="Remove set" aria-label="Remove set" onclick="this.parentElement.remove();renumberSets()">×</button>`;
  sets.appendChild(div);
  for(const wheel of div.querySelectorAll('.wheel'))bindWheel(wheel,wheel.parentElement.querySelector('input'));
@@ -333,7 +363,7 @@ function calibratedGoal(name,baseWeight,baseReps,baseSets){
  const result=window.LiftLogCoachEngine.assessExercise(ex,logs.filter(l=>l.exercise===name).slice(0,8));
  return{weight:result.weight,reps:result.reps,sets:result.sets,stage:result.status,reason:result.why,history:result.history};
 }
-function progression(name,baseWeight,baseReps,baseSets){const ex=exByName(name);if(ex?.unit)return{stage:'Building',text:ex.notes};const t=calibratedGoal(name,baseWeight,baseReps,baseSets);return{stage:t.stage,text:t.stage+' — next goal: '+(t.weight||'bodyweight')+(t.weight?' lb':'')+' for '+t.reps+' reps × '+t.sets+' sets. '+t.reason}}
+function progression(name,baseWeight,baseReps,baseSets){const ex=exByName(name);if(activeProgram==='enduro'&&ex&&!ex.unit&&!ex.weight&&!logs.some(l=>l.exercise===name))return {stage:'Start',text:ex.notes};if(ex?.unit)return{stage:'Building',text:ex.notes};const t=calibratedGoal(name,baseWeight,baseReps,baseSets);return{stage:t.stage,text:t.stage+' — next goal: '+(t.weight||'bodyweight')+(t.weight?' lb':'')+' for '+t.reps+' reps × '+t.sets+' sets. '+t.reason}}
 function saveLog(){let ex=exByName($('#logExercise').value);let sets=[...$('#sets').children].map(row=>{let i=row.querySelectorAll('input');return{weight:+i[0].value,reps:+i[1].value}}).filter(s=>s.weight||s.reps);if(!sets.length){alert('Add at least one completed set first.');return}logs.unshift({id:Date.now(),date:$('#logDate').value,exercise:ex.name,workout:ex.workout,sets,notes:$('#logNotes').value.trim()});persist();$('#logNotes').value='';resetStopwatch();renderHome();renderRoutine();let r=progression(ex.name,ex.weight,ex.reps,ex.sets);alert(r.stage==='Building'?'Workout saved!':r.text);selected=ex.workout;showView('routine')}
 function showExerciseProgress(name){selected=exByName(name).workout;showView('progress');let el=$('#progressDetail');el.dataset.focus=name;renderProgress()}
 function logItem(l){let ex=exByName(l.exercise),vol=l.sets.reduce((a,s)=>a+s.weight*s.reps,0);return `<div class="log-item">${exerciseThumb(l.exercise)}<div style="flex:1"><div class="row"><strong>${l.exercise}</strong>${ex?.unit?'':`<span class="volume">${vol.toLocaleString()} lb</span>`}</div><p>${setSummary(l.sets,ex)}${l.notes?'<br>'+l.notes:''}</p></div></div>`}
@@ -360,4 +390,4 @@ let wasHidden=back.classList.contains('hidden');new MutationObserver(()=>{const 
 if('ResizeObserver'in window)new ResizeObserver(measure).observe(back);
 measure();setTimeout(measure,250);
 })();
-</script><script src="./coaching.js?v=4"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=3"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=40").catch(()=>{});</script></body></html>
+</script><script src="./coaching.js?v=5"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=3"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=41").catch(()=>{});</script></body></html>

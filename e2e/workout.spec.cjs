@@ -1,12 +1,6 @@
 const { test, expect } = require("@playwright/test");
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-});
-
+// Each Playwright test has an isolated browser context. Keep storage across reloads.
 test("mobile navigation and wheel tap/keyboard/forward-set behavior work", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Current Workouts" }).click();
@@ -143,32 +137,59 @@ test("home exercises log planned repetitions and seconds using the regular set w
   ]);
 });
 
-test("optional Enduro Day E logs the steady bike in minutes", async ({ page }) => {
+test("Enduro Day C logs the steady bike in minutes", async ({ page }) => {
   page.on("dialog", dialog => dialog.accept());
   await page.goto("/");
   await page.getByRole("button", { name: "New Enduro Program" }).click();
   await page.locator("nav button[data-view='routine']").click();
 
-  const day = "E · Aerobic Base + Strength (Optional)";
+  const day = "C · Aerobic Base + Balance";
   await page.locator("#routineFilters").getByRole("button", { name: day }).click();
   const exercises = page.locator("#exerciseList .exercise").filter({
     has: page.getByRole("button", { name: "Start", exact: true })
   });
   await expect(exercises.locator(".name")).toHaveText([
-    "Stationary bike (steady)", "Seated cable row (endurance)", "Back extension (endurance)"
+    "Single-leg hold (gym)", "Stationary bike (steady)", "Dead bug", "Mobility flow"
   ]);
 
-  await exercises.first().getByRole("button", { name: "Start" }).click();
+  await exercises.nth(1).getByRole("button", { name: "Start" }).click();
   await expect(page.locator("#log .lead")).toContainText("minutes");
   const minutes = page.locator("#sets").getByRole("button", { name: "Tap to change minutes" });
-  await expect(minutes).toHaveText("25min");
+  await expect(minutes).toHaveText("35min");
   await minutes.press("ArrowDown");
   await page.locator("#log button[onclick='saveLog()']").click();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("lift-log-soi-v2")));
   expect(saved.logsByProgram.enduro).toMatchObject([
-    { workout: day, exercise: "Stationary bike (steady)", sets: [{ weight: 0, reps: 24 }] }
+    { workout: day, exercise: "Stationary bike (steady)", sets: [{ weight: 0, reps: 34 }] }
   ]);
   await page.locator("nav button[data-view='progress']").click();
-  await expect(page.locator("#recentLogs")).toContainText("24 min");
+  await expect(page.locator("#recentLogs")).toContainText("34 min");
+});
+
+test("six Enduro days keep separate targets, prior logs and optional home workouts", async ({page})=>{
+  page.on("dialog", dialog=>dialog.accept());
+  await page.goto("/");
+  await page.evaluate(()=>{
+    const old={date:"2026-01-01",id:1,exercise:"Leg extension",workout:"C · Lower Endurance",sets:[{weight:40,reps:15}],notes:"existing"};
+    localStorage.setItem("lift-log-soi-v2",JSON.stringify({logsByProgram:{current:[{...old,id:2,exercise:"Chest press"}],enduro:[old]}}));
+  });
+  await page.reload();
+  await page.locator(".program-choice.enduro").click();
+  const names=await page.locator("#homeWorkouts h3").allTextContents();
+  expect(names.map(n=>n.split(" · ")[0])).toEqual(["A","B","C","D","E","F","Home","Home","Home"]);
+  const exercises=await page.evaluate(()=>allExercises().map(e=>e.name));
+  expect(new Set(exercises).size).toBe(exercises.length);
+  await page.locator("nav button[data-view='routine']").click();
+  for(const [index,drill,unit] of [[1,"Hand gripper hold","seconds"],[3,"Seated bike accelerations","seconds"],[5,"Stationary bike intervals","rounds"]]){
+    await page.locator("#routineFilters").getByRole("button",{name:names[index]}).click();
+    const card=page.locator("#exerciseList .exercise").filter({has:page.getByText(drill,{exact:true})});
+    await card.getByRole("button",{name:"Start"}).click();
+    await expect(page.locator("#sets").getByRole("button",{name:"Tap to change "+unit}).first()).toBeVisible();
+    await page.locator("#log button[onclick='saveLog()']").click();
+  }
+  const logs=await page.evaluate(()=>JSON.parse(localStorage.getItem("lift-log-soi-v2")).logsByProgram);
+  expect(logs.current[0].exercise).toBe("Chest press");
+  expect(logs.enduro.at(-1)).toMatchObject({exercise:"Leg extension",notes:"existing"});
+  expect(logs.enduro.map(l=>l.sets.length)).toEqual([1,5,2,1]);
 });
