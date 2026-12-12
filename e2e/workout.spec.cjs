@@ -142,3 +142,33 @@ test("home exercises log planned repetitions and seconds using the regular set w
     ["Dead bug (Home)", [{ weight: 0, reps: 8 }, { weight: 0, reps: 8 }]]
   ]);
 });
+
+test("optional Enduro Day E logs the steady bike in minutes", async ({ page }) => {
+  page.on("dialog", dialog => dialog.accept());
+  await page.goto("/");
+  await page.getByRole("button", { name: "New Enduro Program" }).click();
+  await page.locator("nav button[data-view='routine']").click();
+
+  const day = "E · Aerobic Base + Strength (Optional)";
+  await page.locator("#routineFilters").getByRole("button", { name: day }).click();
+  const exercises = page.locator("#exerciseList .exercise").filter({
+    has: page.getByRole("button", { name: "Start", exact: true })
+  });
+  await expect(exercises.locator(".name")).toHaveText([
+    "Stationary bike (steady)", "Seated cable row (endurance)", "Back extension (endurance)"
+  ]);
+
+  await exercises.first().getByRole("button", { name: "Start" }).click();
+  await expect(page.locator("#log .lead")).toContainText("minutes");
+  const minutes = page.locator("#sets").getByRole("button", { name: "Tap to change minutes" });
+  await expect(minutes).toHaveText("25min");
+  await minutes.press("ArrowDown");
+  await page.locator("#log button[onclick='saveLog()']").click();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("lift-log-soi-v2")));
+  expect(saved.logsByProgram.enduro).toMatchObject([
+    { workout: day, exercise: "Stationary bike (steady)", sets: [{ weight: 0, reps: 24 }] }
+  ]);
+  await page.locator("nav button[data-view='progress']").click();
+  await expect(page.locator("#recentLogs")).toContainText("24 min");
+});
