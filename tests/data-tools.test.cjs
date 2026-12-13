@@ -39,3 +39,9 @@ test("preserves Enduro exercise logs and home-session check-ins through backup v
   ...data,checksByProgram:{...data.checksByProgram,enduro:[{type:"<img>",date:"2026-12-02"}]}
  }).ok,false);
 });
+
+test("round-trips separate Hybrid Enduro logs and target overrides",()=>{
+ const entry={...validData.logs[0],workout:"Mon · Lower Strength"};
+ const data={...validData,logsByProgram:{current:validData.logs,enduro:[],hybrid:[entry]},checksByProgram:{current:validData.checks,enduro:[],hybrid:[]},exerciseOverrides:{"Hybrid: Leg press":{sets:3,reps:10,weight:95}}};
+ assert.deepEqual(tools.validateBackup(tools.makeBackup(data)).backup.data,data);
+});

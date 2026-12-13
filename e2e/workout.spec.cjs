@@ -193,3 +193,44 @@ test("six Enduro days keep separate targets, prior logs and optional home workou
   expect(logs.enduro.at(-1)).toMatchObject({exercise:"Leg extension",notes:"existing"});
   expect(logs.enduro.map(l=>l.sets.length)).toEqual([1,5,2,1]);
 });
+
+test("Hybrid Enduro has seven pictured days and uses private starting targets", async ({ page }) => {
+  await page.addInitScript(() => {
+    const chest = {id:1,date:"2026-12-10",exercise:"Chest press",workout:"Chest & Biceps",sets:[{weight:100,reps:10},{weight:100,reps:10},{weight:100,reps:10}]};
+    if(!localStorage.getItem("lift-log-soi-v2")){
+      localStorage.setItem("lift-log-soi-v2",JSON.stringify({logs:[chest],checks:[],custom:[]}));
+    }
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Hybrid Enduro" }).click();
+  await page.locator("nav button[data-view='routine']").click();
+  await expect(page.locator("#routineFilters button")).toHaveCount(8);
+  const cards = page.locator("#exerciseList .exercise");
+  await expect(cards).toHaveCount(35);
+  await expect(page.locator("#exerciseList .exercise .exercise-thumb")).toHaveCount(35);
+  for(const name of ["Low step-ups","Supported split squat","Finger band extensions","Inner-thigh stretch"]){
+    await expect(cards.filter({has:page.locator(".name",{hasText:name})})).toBeVisible();
+  }
+  const chest = cards.filter({has:page.getByText("Chest press",{exact:true})});
+  await expect(chest).toContainText("3 sets × 8–12 reps · 100 lb");
+  await page.locator("nav button[data-view='home']").click();
+  await page.locator("#hybridTargetsFile").setInputFiles({
+    name:"hybrid-targets.json",
+    mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify({
+      format:"lift-log-hybrid-targets",version:1,
+      targets:{"Chest press (endurance)":{sets:3,reps:15,weight:75}}
+    }))
+  });
+  await expect(page.locator("#backupStatus")).toContainText("Loaded 1 starting targets");
+  await page.locator("nav button[data-view='routine']").click();
+  const endurancePress=cards.filter({has:page.getByText("Chest press (endurance)",{exact:true})});
+  await expect(endurancePress).toContainText("3 sets × 12–15 reps · 75 lb");
+  await endurancePress.getByRole("button",{name:"Start"}).click();
+  await expect(page.locator("#sets .set").first().locator("input").first()).toHaveValue("75");
+  await expect(page.locator("#sets .set").first().locator("input").last()).toHaveValue("15");
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("lift-log-soi-v2")));
+  expect(saved.logsByProgram.current).toHaveLength(1);
+  expect(saved.logsByProgram.hybrid).toHaveLength(0);
+  expect(saved.exerciseOverrides["Hybrid: Chest press (endurance)"].weight).toBe(75);
+});

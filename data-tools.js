@@ -52,7 +52,8 @@
         return{ok:false,error:"Program history in this backup is invalid. Nothing was imported."};
       result.logsByProgram={};
       result.checksByProgram={};
-      for(const program of ["current","enduro"]){
+      for(const program of ["current","enduro","hybrid"]){
+        if(program==="hybrid"&&!Object.hasOwn(logs||{},program)&&!Object.hasOwn(checks||{},program))continue;
         const history=validateData({
           logs:logs&&Object.hasOwn(logs,program)?logs[program]:program==="current"?data.logs:[],
           checks:checks&&Object.hasOwn(checks,program)?checks[program]:program==="current"?data.checks:[],
@@ -96,7 +97,7 @@
       let parsed;try{parsed=JSON.parse(String(reader.result))}catch(_){if(status)status.textContent="That file is not valid JSON.";return}
       const checked=validateBackup(parsed);if(!checked.ok){if(status)status.textContent=checked.error;return}
       const backupData=checked.backup.data;
-      const count=backupData.logsByProgram?backupData.logsByProgram.current.length+backupData.logsByProgram.enduro.length:backupData.logs.length;
+      const count=backupData.logsByProgram?Object.values(backupData.logsByProgram).reduce((sum,rows)=>sum+rows.length,0):backupData.logs.length;
       if(!confirm("Restore "+count+" exercise logs from this backup? This replaces the workout data currently on this device. Export your current data first if you want to keep it."))return;
       const keys=[DATA_KEY,THEME_KEY,TIMER_KEY],before=keys.map(key=>localStorage.getItem(key));
       try{
@@ -112,15 +113,35 @@
     };
     reader.readAsText(file);
   }
+  function loadHybridTargets(file,status){
+    if(!file)return;
+    if(file.size>100000){status.textContent="Choose a Lift Log hybrid targets file under 100 KB.";return}
+    file.text().then(text=>{
+      const profile=JSON.parse(text);
+      if(!isObject(profile)||profile.format!=="lift-log-hybrid-targets"||profile.version!==1||!isObject(profile.targets))throw new Error("Invalid profile");
+      const eligible=Object.values(globalThis.LiftLogHybrid.workouts).flat().filter(row=>!row[5]).map(row=>row[0]);
+      const entries=Object.entries(profile.targets);
+      const fields=["sets","reps","weight"];
+      if(!entries.length||!entries.every(([name,plan])=>eligible.includes(name)&&validPlan(plan)&&Object.keys(plan).length===3&&fields.every(field=>typeof plan[field]==="number")))throw new Error("Invalid targets");
+      globalThis.applyHybridTargets(profile.targets);
+      status.textContent="Loaded "+entries.length+" starting targets for Hybrid Enduro.";
+    }).catch(()=>{status.textContent="Could not load these targets. Choose a valid Lift Log hybrid targets file and try again."});
+  }
   function mount(){
     if(!document.querySelector(".theme-picker")||document.getElementById("dataBackupCard"))return;
     const card=document.createElement("section");card.id="dataBackupCard";card.className="card";card.style.cssText="margin-top:14px";
-    card.innerHTML='<div class="eyebrow">Your training data</div><h2 style="margin:6px 0">Backup & restore</h2><p class="inline">Your workout history is stored in this browser. Export a backup regularly, especially before changing phones or browsers.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn" id="exportWorkoutBackup">Export backup</button><button type="button" class="btn alt" id="importWorkoutBackup">Restore backup</button><input type="file" id="workoutBackupFile" accept="application/json,.json" hidden></div><p id="backupStatus" class="inline" role="status" aria-live="polite" style="margin:10px 0 0"></p>';
+    card.innerHTML='<div class="eyebrow">Your training data</div><h2 style="margin:6px 0">Backup & restore</h2><p class="inline">Your workout history is stored in this browser. Export a backup regularly, especially before changing phones or browsers.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn" id="exportWorkoutBackup">Export backup</button><button type="button" class="btn alt" id="importWorkoutBackup">Restore backup</button><input type="file" id="workoutBackupFile" accept="application/json,.json" hidden><button type="button" class="btn alt" id="loadHybridTargets">Load hybrid targets</button><input type="file" id="hybridTargetsFile" accept="application/json,.json" hidden></div><p id="backupStatus" class="inline" role="status" aria-live="polite" style="margin:10px 0 0"></p>';
     document.querySelector(".theme-picker").after(card);
     document.getElementById("exportWorkoutBackup").addEventListener("click",download);
     const input=document.getElementById("workoutBackupFile");
     document.getElementById("importWorkoutBackup").addEventListener("click",()=>input.click());
     input.addEventListener("change",()=>{if(input.files&&input.files[0])restore(input.files[0]);input.value=""});
+    const targetsInput=document.getElementById("hybridTargetsFile");
+    document.getElementById("loadHybridTargets").addEventListener("click",()=>targetsInput.click());
+    targetsInput.addEventListener("change",()=>{
+      loadHybridTargets(targetsInput.files[0],document.getElementById("backupStatus"));
+      targetsInput.value="";
+    });
   }
   return{validateData,validateBackup,makeBackup,mount};
 });
