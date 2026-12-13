@@ -81,3 +81,22 @@ test("targets one more rep on the lowest set instead of rounding down",()=>{
  const r=assessExercise(pulldown,[session("2026-12-05",[10,10,9,10],160)]);
  assert.deepEqual([r.weight,r.reps,r.sets],[160,10,4]);
 });
+
+test("auto progression and the logging wheel use the same configured weight ladder", () => {
+ const {weightOptions}=require("../coach-engine.js");
+ for(const [step,first,next] of [[2.5,5,122.5],[5,5,125],[10,10,130],[10,2.5,122.5]]){
+  const machine={step,first,last:next+step};
+  const working=next-step;
+  const configured={...exercise,weight:working,machine};
+  const goal=assessExercise(configured,[session("2026-12-13",[12,12,12],working)]);
+  assert.equal(goal.weight,next);
+  assert.equal(weightOptions(configured).find(weight=>weight>working),next);
+ }
+});
+
+test("a machine at its highest setting keeps the load and holds the top rep goal", () => {
+ const machine={step:10,first:10,last:120};
+ const configured={...exercise,weight:120,machine};
+ const goal=assessExercise(configured,[session("2026-12-13",[12,12,12],120)]);
+ assert.deepEqual([goal.weight,goal.reps,goal.status],[120,12,"Maintain load"]);
+});

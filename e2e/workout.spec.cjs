@@ -18,9 +18,9 @@ test("mobile navigation and wheel tap/keyboard/forward-set behavior work", async
   const secondCompact = rows.nth(1).locator(".wheel-field").first().locator(".wheel-compact");
 
   await secondCompact.press("ArrowUp");
-  await expect(rows.nth(1).locator(".wheel-field").first().locator("input")).toHaveValue(String(secondBefore + 5));
+  await expect(rows.nth(1).locator(".wheel-field").first().locator("input")).toHaveValue(String(secondBefore + 2.5));
   await expect(rows.nth(0).locator(".wheel-field").first().locator("input")).toHaveValue(firstBefore);
-  await expect(rows.nth(2).locator(".wheel-field").first().locator("input")).toHaveValue(String(secondBefore + 5));
+  await expect(rows.nth(2).locator(".wheel-field").first().locator("input")).toHaveValue(String(secondBefore + 2.5));
 
   await secondCompact.click();
   await expect(rows.nth(1).locator(".wheel-field").first()).toHaveClass(/open/);
@@ -233,4 +233,114 @@ test("Hybrid Enduro has seven pictured days and uses private starting targets", 
   expect(saved.logsByProgram.current).toHaveLength(1);
   expect(saved.logsByProgram.hybrid).toHaveLength(0);
   expect(saved.exerciseOverrides["Hybrid: Chest press (endurance)"].weight).toBe(75);
+});
+
+test("manual next goals and machine settings survive reload without crossing programs", async ({ page }) => {
+  await page.addInitScript(() => {
+    const key = "lift-log-soi-v2";
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, JSON.stringify({
+      exerciseOverrides: { "Chest press": { weight: 100, reps: 10, sets: 3 } },
+      logsByProgram: { enduro: [{
+        id: 1, date: "2026-01-01", exercise: "Chest press", workout: "B · Upper Strength",
+        sets: Array.from({ length: 3 }, () => ({ weight: 120, reps: 12 }))
+      }] }
+    }));
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "New Enduro Program" }).click();
+  await page.locator("nav button[data-view='routine']").click();
+  const chest = page.locator("#exerciseList .exercise").filter({ has: page.getByText("Chest press", { exact: true }) });
+  await expect(chest).toContainText("3 sets × 10 reps · 100 lb");
+  const settings = ["3", "10", "120", "Controlled reps"];
+  const acceptPlan = dialog => dialog.accept(settings.shift());
+  page.on("dialog", acceptPlan);
+  await chest.getByRole("button", { name: "Edit exercise" }).click();
+  await expect(chest).toContainText("3 sets × 10 reps · 120 lb");
+  page.off("dialog", acceptPlan);
+  await chest.getByRole("button", { name: "Details" }).click();
+  await page.getByRole("button", { name: "View progression" }).click();
+  await expect(page.locator("#expectedWeight")).toHaveValue("122.5");
+
+  await page.locator("#machineWeights summary").click();
+  await page.getByLabel("First load (lb)").fill("10");
+  await page.getByLabel("Increment (lb)").fill("10");
+  await page.getByLabel("Highest load (optional)").fill("150");
+  await page.getByRole("button", { name: "Save machine weights" }).click();
+  await expect(page.locator("#machineWeightsForm [role='status']")).toHaveText("Weight settings saved.");
+  await expect(page.locator("#expectedWeight")).toHaveValue("130");
+  await page.getByLabel("Target weight (lb)").fill("125");
+  await page.getByRole("button", { name: "Save next goal" }).click();
+  await expect(page.locator("#nextGoalForm [role='status']")).toHaveText("Choose a weight offered by this machine.");
+  await page.getByLabel("Target weight (lb)").fill("130");
+  await page.getByLabel("Target reps").fill("9");
+  await page.getByLabel("Sets", { exact: true }).fill("2");
+  await page.getByRole("button", { name: "Save next goal" }).click();
+  await expect(page.locator("#progressTabContent")).toContainText("Custom goal");
+
+  await page.reload();
+  await page.getByRole("button", { name: "New Enduro Program" }).click();
+  await page.locator("nav button[data-view='progress']").click();
+  await page.locator("#progressDetail select").selectOption("Chest press");
+  await expect(page.locator("#expectedWeight")).toHaveValue("130");
+  await page.locator("nav button[data-view='log']").click();
+  await page.locator("#logExercise").selectOption("Chest press");
+  const weights = page.locator("#sets .set").getByRole("button", { name: "Tap to change weight" });
+  await expect(weights).toHaveCount(2);
+  await expect(weights.first()).toHaveText("130lb");
+  await weights.first().press("ArrowUp");
+  await expect(weights.first()).toHaveText("140lb");
+  await expect(weights.last()).toHaveText("140lb");
+
+  await page.locator("nav button[data-view='progress']").click();
+  await page.getByRole("button", { name: "Use automatic goal" }).click();
+  await expect(page.locator("#expectedWeight")).toHaveValue("130");
+
+  await page.locator("nav button[data-view='home']").click();
+  await page.getByRole("button", { name: "Switch training program" }).click();
+  await page.getByRole("button", { name: "Current Workouts" }).click();
+  await page.locator("nav button[data-view='progress']").click();
+  await page.locator("#progressDetail select").selectOption("Chest press");
+  await expect(page.locator("#expectedWeight")).toHaveValue("100");
+  await expect(page.getByRole("button", { name: "Use automatic goal" })).toHaveCount(0);
+});
+
+test("zero-rep sets neither complete an exercise nor overwrite a valid workout", async ({ page }) => {
+  const dialogs = [];
+  page.on("dialog", async dialog => {
+    dialogs.push(dialog.message());
+    await dialog.accept();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Current Workouts" }).click();
+  await page.locator("nav button[data-view='routine']").click();
+  await page.locator("#routineFilters").getByRole("button", { name: "Shoulders" }).click();
+  const card = page.locator("#exerciseList .exercise").first();
+  await card.getByRole("button", { name: "Start" }).click();
+  const reps = page.locator("#sets").getByRole("button", { name: "Tap to change reps" });
+  const save = page.locator("#log button[onclick='saveLog()']");
+  const logSets = () => page.evaluate(() => JSON.parse(localStorage.getItem("lift-log-soi-v2") || "{}").logs?.map(log => log.sets) || []);
+  const clearReps = () => page.evaluate(() => {
+    const input = document.querySelector("#sets .set .wheel-field:nth-of-type(3) input");
+    const wheel = input.parentElement.querySelector(".wheel");
+    setWheelValue(wheel, input, 0);
+    mirrorSetValue(input);
+  });
+  await clearReps();
+  await save.click();
+  expect(dialogs.at(-1)).toMatch(/positive rep or duration/);
+  expect(await logSets()).toEqual([]);
+  await expect(page.locator("#log")).toHaveClass(/active/);
+
+  await reps.last().press("ArrowUp");
+  await save.click();
+  const good = await logSets();
+  expect(good).toHaveLength(1);
+  expect(good[0]).toMatchObject([{ reps: 1 }]);
+  await page.locator(".finished-workout summary").click();
+  await page.locator(".finished-workout").getByRole("button", { name: "Update" }).click();
+  await clearReps();
+  await save.click();
+  expect(dialogs.at(-1)).toMatch(/positive rep or duration/);
+  expect(await logSets()).toEqual(good);
 });
