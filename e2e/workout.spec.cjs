@@ -123,6 +123,7 @@ test("home exercises log planned repetitions and seconds using the regular set w
   await calfStretch.getByRole("button", { name: "Start" }).click();
   await expect(rows).toHaveCount(2);
   await expect(rows.first().getByText("Weight (lb)", { exact: true })).toHaveCount(0);
+  await expect(page.locator("#log .set-column-head span:visible")).toHaveText(["SET", "SECONDS"]);
   await rows.first().getByRole("button", { name: "Tap to change seconds" }).press("ArrowUp");
   await expect(rows.last().getByText("21sec", { exact: true })).toBeVisible();
   await page.locator("#log button[onclick='saveLog()']").click();
@@ -154,6 +155,7 @@ test("Enduro Day C logs the steady bike in minutes", async ({ page }) => {
 
   await exercises.nth(1).getByRole("button", { name: "Start" }).click();
   await expect(page.locator("#log .lead")).toContainText("minutes");
+  await expect(page.locator("#log .set-column-head span:visible")).toHaveText(["SET", "MINUTES"]);
   const minutes = page.locator("#sets").getByRole("button", { name: "Tap to change minutes" });
   await expect(minutes).toHaveText("35min");
   await minutes.press("ArrowDown");
@@ -233,4 +235,27 @@ test("Hybrid Enduro has seven pictured days and uses private starting targets", 
   expect(saved.logsByProgram.current).toHaveLength(1);
   expect(saved.logsByProgram.hybrid).toHaveLength(0);
   expect(saved.exerciseOverrides["Hybrid: Chest press (endurance)"].weight).toBe(75);
+});
+
+
+test("set headings follow visible logging fields when changing exercises", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Hybrid Enduro" }).click();
+  await page.locator("nav button[data-view='log']").click();
+
+  const exercise = page.locator("#logExercise");
+  const header = page.locator("#log .set-column-head");
+  const headings = header.locator("span:visible");
+  await exercise.selectOption("Riding-stance weight shifts (gym)");
+  await expect(headings).toHaveText(["SET", "REPS"]);
+
+  const removeSet = page.getByRole("button", { name: "Remove set" });
+  await removeSet.first().click();
+  await removeSet.first().click();
+  await expect(header).toBeHidden();
+  await page.getByRole("button", { name: "Add set" }).click();
+  await expect(headings).toHaveText(["SET", "REPS"]);
+
+  await exercise.selectOption("Chest press");
+  await expect(headings).toHaveText(["SET", "WEIGHT", "REPS"]);
 });
