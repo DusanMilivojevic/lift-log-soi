@@ -11,7 +11,7 @@ test("bodyweight exercises progress by reps",()=>{const r=assessExercise({...exe
 test("holds load and reduces volume after a meaningful performance drop",()=>{const r=assessExercise(exercise,[session("2026-12-02",[7,7,8]),session("2026-11-29",[10,10,10])]);assert.equal(r.weight,80);assert.equal(r.sets,2);assert.equal(r.status,"Manage fatigue")});
 test("recommends the least recently trained split",()=>{const xs=[{name:"Bench",workout:"Chest"},{name:"Squat",workout:"Legs"}];const r=chooseWorkout(xs,[{workout:"Chest",date:"2026-12-02"},{workout:"Legs",date:"2026-11-28"}],["Chest","Legs"]);assert.equal(r.name,"Legs")});
 
-test("calibrates above an outdated plan when recent sets used more weight",()=>{const r=assessExercise(exercise,[session("2026-12-02",[10,10,10],100),session("2026-11-29",[10,10,10],95)]);assert.equal(r.weight,102.5)});
+test("confirms a heavier working load before increasing again",()=>{const r=assessExercise(exercise,[session("2026-12-02",[10,10,10],100),session("2026-11-29",[10,10,10],95)]);assert.equal(r.weight,100);assert.equal(r.reps,10);assert.equal(r.status,"Confirm new load")});
 test("does not lower the target below the load actually used after a missed target",()=>{const r=assessExercise(exercise,[session("2026-12-02",[8,8,7],100)]);assert.equal(r.weight,100);assert.equal(r.status,"Repeat and build")});
 
 test("does not add a set when a one-set exercise needs fatigue adjustment",()=>{const one={...exercise,sets:1};const r=assessExercise(one,[session("2026-12-02",[7]),session("2026-11-29",[10])]);assert.equal(r.sets,1)});
@@ -52,4 +52,32 @@ test("moves to the next least-recent split only after today's split is fully log
  const logs=[{date,workout:"Legs",exercise:"Squat",sets:[{weight:100,reps:8}]},{date,workout:"Legs",exercise:"Leg press",sets:[{weight:80,reps:10}]}];
  const r=chooseWorkout(xs,logs,["Legs","Chest"]);
  assert.equal(r.name,"Chest");
+});
+
+test("moves from 150 for three sets of twelve to the next load and resets reps",()=>{
+ const pulldown={...exercise,name:"Lat pulldown",weight:150};
+ const r=assessExercise(pulldown,[session("2026-12-13",[12,12,12],150)]);
+ assert.deepEqual([r.weight,r.reps,r.sets,r.status],[152.5,10,3,"Increase load"]);
+});
+
+test("confirms a jump from the planned 150 to 165 before adding weight",()=>{
+ const pulldown={...exercise,name:"Lat pulldown",weight:150};
+ const first=assessExercise(pulldown,[session("2026-12-13",[10,10,10],165)]);
+ const repeated=assessExercise(pulldown,[session("2026-12-16",[10,10,10],165),session("2026-12-13",[10,10,10],165)]);
+ assert.deepEqual([first.weight,first.reps,first.sets],[165,10,3]);
+ assert.deepEqual([repeated.weight,repeated.reps,repeated.sets],[167.5,10,3]);
+});
+
+test("works toward the top of an explicit rep range before adding weight",()=>{
+ const ranged={...exercise,range:[8,12]};
+ const below=assessExercise(ranged,[session("2026-12-13",[11,11,11]),session("2026-12-10",[11,11,11])]);
+ const atTop=assessExercise(ranged,[session("2026-12-13",[12,12,12])]);
+ assert.deepEqual([below.weight,below.reps],[80,12]);
+ assert.deepEqual([atTop.weight,atTop.reps],[82.5,8]);
+});
+
+test("targets one more rep on the lowest set instead of rounding down",()=>{
+ const pulldown={...exercise,name:"Lat pulldown",weight:120,reps:12,sets:4};
+ const r=assessExercise(pulldown,[session("2026-12-05",[10,10,9,10],160)]);
+ assert.deepEqual([r.weight,r.reps,r.sets],[160,10,4]);
 });
