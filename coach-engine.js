@@ -26,27 +26,37 @@
    all.forEach(set=>{const load=Math.max(0,Number(set.weight)||0);if(!groups.has(load))groups.set(load,[]);groups.get(load).push(set)});
    return [...groups.entries()].sort((a,b)=>b[1].length-a[1].length||b[0]-a[0])[0][1];
   };
-  const latest=workingSets(sessions[0]),previous=workingSets(sessions[1]);
-  const observedLoad=latest.length?latest[0].weight:targetWeight;
-  const workingWeight=Number.isFinite(Number(observedLoad))?Number(observedLoad):targetWeight;
+  const [latest = [], previous = []] = sessions.map(workingSets).filter(sets=>sets.length);
+  const workingWeight=latest.length?Number(latest[0].weight):targetWeight;
   let weight=workingWeight,reps=targetReps,sets=targetSets,status="Build steadily",why="No recent log for this exercise. Start with your planned target and keep 1–3 good reps in reserve.";
-  const metTarget=s=>s.length>=targetSets&&s.every(x=>Number(x.reps)>=targetReps);
   if(latest.length){
-   const latestAvg=avg(latest.map(x=>Number(x.reps))),previousAvg=avg(previous.map(x=>Number(x.reps)));
-   const twoWins=metTarget(latest)&&metTarget(previous);
-   if(twoWins){
-    if(workingWeight>0){
-     const increment=/squat|leg press|deadlift|hip thrust/i.test(ex.name)?5:2.5;
-     weight=Math.round((workingWeight+increment)*2)/2;reps=Math.max(6,Math.min(targetReps,10));status="Increase load";why="You met every planned set and rep target in two consecutive sessions. Increase by a small step and keep technique consistent.";
-    }else{
-     reps=Math.min(20,targetReps+1);status="Add reps";why="You met the target twice. Add one clean rep per set before adding external load.";
-    }
-   }else if(metTarget(latest)){
-    reps=Math.min(weight>0?15:20,targetReps+1);status="Build reps";why="You met the target last session. Add one rep per set; wait for another successful session before increasing load.";
-   }else if(previous.length&&latestAvg<=previousAvg-2){
-    weight=workingWeight;sets=Math.max(1,targetSets-1);status="Manage fatigue";why="Your average reps dropped by at least two versus the previous session. Keep the load steady and reduce one set today.";
+   const repFloor=Number(ex.range?.[0])||targetReps;
+   const repCeiling=Number(ex.range?.[1])||targetReps+2;
+   const plannedReps=s=>s.map(set=>Number(set.reps)).sort((a,b)=>b-a).slice(0,targetSets);
+   const latestReps=plannedReps(latest),previousReps=plannedReps(previous);
+   const lowest=Math.min(...latestReps);
+   const meets=(values,goal)=>values.length===targetSets&&values.every(value=>value>=goal);
+   const previousWeight=previous.length?Number(previous[0].weight):targetWeight;
+   const sameLoad=previous.length>0&&workingWeight===previousWeight;
+   const raisedLoad=workingWeight>previousWeight&&(previous.length>0||targetWeight>0);
+   const repeatedTarget=!ex.range&&sameLoad&&meets(latestReps,targetReps)&&meets(previousReps,targetReps);
+   if(raisedLoad&&meets(latestReps,repFloor)){
+    reps=Math.max(repFloor,lowest);status="Confirm new load";
+    why="You moved up in weight and completed all planned sets. Repeat this performance with clean form before increasing again.";
+   }else if(workingWeight>0&&(meets(latestReps,repCeiling)||repeatedTarget)){
+    const increment=/squat|leg press|deadlift|hip thrust/i.test(ex.name)?5:2.5;
+    weight=workingWeight+increment;reps=repFloor;status="Increase load";
+    why="You reached the top rep target or repeated the planned reps at this weight. Try the smallest available increase you can control.";
+   }else if(meets(latestReps,repFloor)){
+    reps=workingWeight>0?Math.min(repCeiling,lowest+1):lowest+(lowest<Math.max(20,repCeiling)?1:0);
+    status=workingWeight>0?"Build reps":"Add reps";
+    why="Use the same load and try to add a clean rep to your lowest-rep set.";
+   }else if(sameLoad&&avg(latestReps)<=avg(previousReps)-2){
+    sets=Math.max(1,targetSets-1);status="Manage fatigue";
+    why="Your average reps dropped by at least two at the same weight. Keep the load steady and do one fewer set if the plan allows it.";
    }else{
-    weight=workingWeight;reps=Math.max(5,Math.min(targetReps,Math.floor(latestAvg)||targetReps));status="Repeat and build";why="You did not complete the full target. Keep the load steady and build clean reps before increasing it.";
+    reps=Math.min(repFloor,Math.max(1,lowest+1));status="Repeat and build";
+    why="Keep the load steady and build toward completing all planned sets with clean reps.";
    }
   }
   return{weight,reps,sets,status,why,history:sessions.length};
