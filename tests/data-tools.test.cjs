@@ -45,3 +45,15 @@ test("round-trips separate Hybrid Enduro logs and target overrides",()=>{
  const data={...validData,logsByProgram:{current:validData.logs,enduro:[],hybrid:[entry]},checksByProgram:{current:validData.checks,enduro:[],hybrid:[]},exerciseOverrides:{"Hybrid: Leg press":{sets:3,reps:10,weight:95}}};
  assert.deepEqual(tools.validateBackup(tools.makeBackup(data)).backup.data,data);
 });
+
+test("round-trips program-specific machine settings and custom goals without changing legacy plans", () => {
+ const enduroExerciseOverrides={
+  Squat:{sets:3,weight:100,machine:{first:10,step:10,last:140},nextGoal:{weight:120,reps:8,sets:3}}
+ };
+ const backup=tools.makeBackup({...validData,enduroExerciseOverrides});
+ const restored=tools.validateBackup(backup);
+ assert.equal(restored.ok,true);
+ assert.deepEqual(restored.backup.data.enduroExerciseOverrides,enduroExerciseOverrides);
+ assert.deepEqual(restored.backup.data.exerciseOverrides,validData.exerciseOverrides);
+ assert.equal(tools.validateData({...validData,enduroExerciseOverrides:{Squat:{machine:{first:10,step:0}}}}).ok,false);
+});

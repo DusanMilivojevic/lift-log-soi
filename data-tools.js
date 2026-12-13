@@ -5,6 +5,7 @@
   if(typeof document!=="undefined")api.mount();
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
+  const {validMachineWeights}=globalThis.LiftLogCoachEngine||require('./coach-engine.js');
   const DATA_KEY="lift-log-soi-v2",THEME_KEY="lift-log-soi-theme",TIMER_KEY="lift-log-soi-stopwatch-v1";
   function isObject(value){return value!==null&&typeof value==="object"&&!Array.isArray(value)}
   function validText(value,max,identifier=false,workout=false){
@@ -23,6 +24,13 @@
     if(value.reps!==undefined&&(!Number.isInteger(Number(value.reps))||Number(value.reps)<1||Number(value.reps)>100))return false;
     if(value.weight!==undefined&&(!Number.isFinite(Number(value.weight))||Number(value.weight)<0||Number(value.weight)>2000))return false;
     if(value.notes!==undefined&&!validText(value.notes,2000))return false;
+    if(value.machine!=null&&!validMachineWeights(value.machine))return false;
+    if(value.nextGoal!=null){
+      const goal=value.nextGoal;
+      if(!isObject(goal)||!Number.isFinite(goal.weight)||goal.weight<0||goal.weight>2000||
+        !Number.isInteger(goal.reps)||goal.reps<1||goal.reps>1000||
+        !Number.isInteger(goal.sets)||goal.sets<1||goal.sets>20)return false;
+    }
     return true;
   }
   function validateData(data){
@@ -40,12 +48,15 @@
     if(!data.checks.every(x=>isObject(x)&&validText(x.type,80,true,true)&&validDate(x.date)&&
       (x.notes===undefined||validText(x.notes,2000))))
       return{ok:false,error:"A check-in entry is invalid or contains unsafe text. Nothing was imported."};
-    if(data.exerciseOverrides!==undefined){
-      if(!isObject(data.exerciseOverrides)||Object.keys(data.exerciseOverrides).length>500||
-        !Object.entries(data.exerciseOverrides).every(([name,plan])=>validText(name,120,true)&&validPlan(plan)))
+    const result={logs:data.logs,custom:data.custom,checks:data.checks,exerciseOverrides:{}};
+    for(const field of ["exerciseOverrides","enduroExerciseOverrides"]){
+      const plans=data[field];
+      if(plans===undefined)continue;
+      if(!isObject(plans)||Object.keys(plans).length>500||
+        !Object.entries(plans).every(([name,plan])=>validText(name,128,true)&&validPlan(plan)))
         return{ok:false,error:"Exercise settings in this backup are invalid. Nothing was imported."};
+      result[field]=plans;
     }
-    const result={logs:data.logs,custom:data.custom,checks:data.checks,exerciseOverrides:isObject(data.exerciseOverrides)?data.exerciseOverrides:{}};
     if(data.logsByProgram!==undefined||data.checksByProgram!==undefined){
       const logs=data.logsByProgram,checks=data.checksByProgram;
       if((logs!==undefined&&!isObject(logs))||(checks!==undefined&&!isObject(checks)))

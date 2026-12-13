@@ -44,7 +44,7 @@
 }
 </style>
   <link rel="stylesheet" href="./design-system.css?v=15">
-<script src="./coach-engine.js?v=3"></script>
+<script src="./coach-engine.js?v=4"></script>
 <script src="./hybrid-program.js?v=1"></script>
 </head>
 <body>
@@ -189,12 +189,12 @@ for (const entry of logsByProgram.enduro || []) {
 }
 function chooseProgram(program){
  if(!Object.hasOwn(programLabels,program))return;
- if(activeProgram!==program){logsByProgram[activeProgram]=logs;checksByProgram[activeProgram]=checks;activeProgram=program;hybridStartingTargets=undefined;logs=logsByProgram[program]||[];checks=checksByProgram[program]||[];baseWorkouts=programWorkouts[program];special=program==='enduro'?Object.keys(enduroHomeSessions):program==='current'?['Abs','Stretching']:[];selected='All';viewHistory=[];currentView='home';document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='home'));document.querySelectorAll('nav button').forEach(v=>v.classList.toggle('active',v.dataset.view==='home'));fillExerciseSelect();loadExerciseDefaults();renderHome();renderRoutine();renderProgress();persist();}
+ if(activeProgram!==program){logsByProgram[activeProgram]=logs;checksByProgram[activeProgram]=checks;activeProgram=program;hybridStartingTargets=undefined;logs=logsByProgram[program]||[];checks=checksByProgram[program]||[];baseWorkouts=programWorkouts[program];special=program==='enduro'?Object.keys(enduroHomeSessions):program==='current'?['Abs','Stretching']:[];selected='All';delete $('#progressDetail').dataset.focus;viewHistory=[];currentView='home';document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='home'));document.querySelectorAll('nav button').forEach(v=>v.classList.toggle('active',v.dataset.view==='home'));fillExerciseSelect();loadExerciseDefaults();renderHome();renderRoutine();renderProgress();persist();}
  $('#activeProgramLabel').textContent='Program: '+programLabels[program];
  $('#programPicker').classList.add('hidden');
 }
 function setTheme(theme){const allowed=['forest','ocean','sunset','purple'];if(!allowed.includes(theme))theme='forest';document.documentElement.dataset.theme=theme;localStorage.setItem(themeKey,theme);document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();document.querySelectorAll('.theme-option').forEach(button=>{let active=button.dataset.theme===theme;button.classList.toggle('active',active);button.setAttribute('aria-pressed',active)})}
-function persist(){logsByProgram[activeProgram]=logs;checksByProgram[activeProgram]=checks;localStorage.setItem(key,JSON.stringify({logs:logsByProgram.current||[],checks:checksByProgram.current||[],logsByProgram,checksByProgram,custom,exerciseOverrides,activeProgram}));}
+function persist(){logsByProgram[activeProgram]=logs;checksByProgram[activeProgram]=checks;localStorage.setItem(key,JSON.stringify({logs:logsByProgram.current||[],checks:checksByProgram.current||[],logsByProgram,checksByProgram,custom,exerciseOverrides,enduroExerciseOverrides,activeProgram}));}
 function applyHybridTargets(targets){
  const previous=exerciseOverrides;
  const entries=Object.entries(targets).map(([name,plan])=>['Hybrid: '+name,{...previous['Hybrid: '+name],...plan}]);
@@ -204,7 +204,27 @@ function applyHybridTargets(targets){
 }
 function formatDate(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});}
 function localDateKey(date=new Date()){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0')}function today(){return localDateKey()}
+const {completedSets,weightOptions,availableWeight,validMachineWeights}=window.LiftLogCoachEngine;
+// Older backups shared overrides between Current Workouts and Hard Enduro.
+let enduroExerciseOverrides=saved.enduroExerciseOverrides??Object.fromEntries(
+ [...Object.values(enduroWorkouts).flat().map(row=>row[0]),
+  ...Object.values(enduroHomeSessions).flatMap(session=>session.drills.map(row=>row[0]))]
+  .filter(name=>Object.hasOwn(exerciseOverrides,name))
+  .map(name=>[name,{...exerciseOverrides[name]}])
+);
 function exerciseOverrideKey(name){return activeProgram==='hybrid'?'Hybrid: '+name:name;}
+function activeExerciseOverrides(){return activeProgram==='enduro'?enduroExerciseOverrides:exerciseOverrides}
+function saveExerciseSettings(name,changes){
+ const overrides=activeExerciseOverrides(),key=exerciseOverrideKey(name);
+ const previous=Object.hasOwn(overrides,key)?overrides[key]:undefined;
+ Object.defineProperty(overrides,key,{value:{...previous,...changes},enumerable:true,configurable:true,writable:true});
+ try{persist()}catch(error){
+  if(previous===undefined)delete overrides[key];else overrides[key]=previous;
+  alert('Lift Log could not save these settings on this device.');
+  return false;
+ }
+ return true;
+}
 let hybridStartingTargets;
 function allExercises(){let list=[];for(const [workout,items] of Object.entries(baseWorkouts))items.forEach(x=>list.push({workout,name:x[0],sets:x[1],reps:x[2],weight:x[3],notes:x[4],unit:x[5],perSide:x[6],range:x[7],builtIn:true}));if(activeProgram==='enduro'){
  for(const [workout,session] of Object.entries(enduroHomeSessions)){
@@ -215,7 +235,7 @@ function allExercises(){let list=[];for(const [workout,items] of Object.entries(
 }if(activeProgram==='current')custom.forEach(x=>list.push({...x,builtIn:false}));if(activeProgram==='hybrid'&&!hybridStartingTargets){
  hybridStartingTargets=LiftLogHybrid.startingTargets({current:logsByProgram.current||[],enduro:logsByProgram.enduro||[]});
 }
-return list.map(ex=>({...ex,...(activeProgram==='hybrid'?hybridStartingTargets[ex.name]:undefined),...exerciseOverrides[exerciseOverrideKey(ex.name)]}));
+return list.map(ex=>({...ex,...(activeProgram==='hybrid'?hybridStartingTargets[ex.name]:undefined),...(Object.hasOwn(activeExerciseOverrides(),exerciseOverrideKey(ex.name))?activeExerciseOverrides()[exerciseOverrideKey(ex.name)]:undefined)}));
 }
 function exByName(name){return allExercises().find(x=>x.name===name)}
 let currentView='home',viewHistory=[];
@@ -227,7 +247,7 @@ function renderHome(){const names=allWorkoutNames();$('#homeWorkouts').innerHTML
 function openWorkout(name){selected=name;showView('routine');}
 function renderStats(){const now=new Date(),weekStart=new Date(now);weekStart.setDate(now.getDate()-((now.getDay()+6)%7));weekStart.setHours(0,0,0,0);const weekVolume=logs.filter(l=>new Date(l.date+'T12:00:00')>=weekStart).reduce((a,l)=>a+l.sets.reduce((b,s)=>b+s.weight*s.reps,0),0);let dates=[...new Set([...logs.map(x=>x.date),...checks.map(x=>x.date)])].sort().reverse();let streak=0,day=new Date();day.setHours(0,0,0,0);while(dates.includes(localDateKey(day))){streak++;day.setDate(day.getDate()-1)}let first=dates.at(-1),avg=first?((logs.length+checks.length)/Math.max(1,Math.ceil((Date.now()-new Date(first+'T12:00:00'))/604800000))).toFixed(1):0;$('#sessionCount').textContent=logs.length+checks.length;$('#weekVolume').textContent=weekVolume.toLocaleString();$('#streak').textContent=streak;$('#average').textContent=avg;const act=allWorkoutNames().map(x=>[x,workoutActivity(x)]).filter(x=>x[1]);let most=act.sort((a,b)=>b[1]-a[1])[0];let least=act.sort((a,b)=>a[1]-b[1])[0];let improvement=bestImprovement();$('#insights').innerHTML=`<div class="tip"><strong>Greatest improvement:</strong> ${improvement?improvement.name+' +'+improvement.diff+' lb in recent sessions':'log four workouts to compare progress.'}</div><div class="tip"><strong>Most trained workout:</strong> ${most?most[0]:'no workouts logged yet'}</div><div class="tip"><strong>Least trained workout:</strong> ${least?least[0]:'start logging to see this'}</div>`}
 function bestImprovement(){let best=null;allExercises().forEach(ex=>{let ls=logs.filter(l=>l.exercise===ex.name).slice(0,4);if(ls.length===4){let newW=Math.max(...ls[0].sets.map(s=>s.weight)),oldW=Math.max(...ls[3].sets.map(s=>s.weight)),diff=newW-oldW;if(diff>0&&(!best||diff>best.diff))best={name:ex.name,diff}}});return best}
-function renderRoutine(){const filterEl=$('#routineFilters'),previousScroll=filterEl.scrollLeft;const filters=['All',...allWorkoutNames()];filterEl.innerHTML=filters.map(x=>`<button type="button" class="${x===selected?'active':''}" aria-pressed="${x===selected}" onclick="selected='${x}';renderRoutine()">${x}</button>`).join('');filterEl.scrollLeft=previousScroll;const activeFilter=filterEl.querySelector('button.active');if(activeFilter){const left=activeFilter.offsetLeft-filterEl.offsetLeft,right=left+activeFilter.offsetWidth;if(left<filterEl.scrollLeft)filterEl.scrollTo({left:Math.max(0,left-12),behavior:'smooth'});else if(right>filterEl.scrollLeft+filterEl.clientWidth)filterEl.scrollTo({left:right-filterEl.clientWidth+12,behavior:'smooth'});}let isSpecial=special.includes(selected);$('#specialWorkout').innerHTML=isSpecial?renderCheckin(selected):'';let items=selected==='All'?allExercises():allExercises().filter(x=>x.workout===selected),finishedNames=new Set(logs.filter(l=>l.date===today()).map(l=>l.exercise)),active=items.filter(ex=>!finishedNames.has(ex.name)),finished=items.filter(ex=>finishedNames.has(ex.name));$('#exerciseList').classList.toggle('hidden',isSpecial&&!items.length);let finishedSection=finished.length?`<details class="finished-workout"><summary><span>Finished Workout</span><span class="completed-mark">${finished.length} completed today ✓</span></summary><div class="finished-list">${finished.map(ex=>exerciseCard(ex,true)).join('')}</div></details>`:'';const guidance=activeProgram==='hybrid'?LiftLogHybrid.guidance[selected.split(' ')[0]]:activeProgram==='enduro'?enduroGuidance[selected[0]]:'';const guide=guidance?'<p class="recommend">'+guidance+'</p>':'';
+function renderRoutine(){const filterEl=$('#routineFilters'),previousScroll=filterEl.scrollLeft;const filters=['All',...allWorkoutNames()];filterEl.innerHTML=filters.map(x=>`<button type="button" class="${x===selected?'active':''}" aria-pressed="${x===selected}" onclick="selected='${x}';renderRoutine()">${x}</button>`).join('');filterEl.scrollLeft=previousScroll;const activeFilter=filterEl.querySelector('button.active');if(activeFilter){const left=activeFilter.offsetLeft-filterEl.offsetLeft,right=left+activeFilter.offsetWidth;if(left<filterEl.scrollLeft)filterEl.scrollTo({left:Math.max(0,left-12),behavior:'smooth'});else if(right>filterEl.scrollLeft+filterEl.clientWidth)filterEl.scrollTo({left:right-filterEl.clientWidth+12,behavior:'smooth'});}let isSpecial=special.includes(selected);$('#specialWorkout').innerHTML=isSpecial?renderCheckin(selected):'';let items=selected==='All'?allExercises():allExercises().filter(x=>x.workout===selected),finishedNames=new Set(logs.filter(l=>l.date===today()&&completedSets(l).length).map(l=>l.exercise)),active=items.filter(ex=>!finishedNames.has(ex.name)),finished=items.filter(ex=>finishedNames.has(ex.name));$('#exerciseList').classList.toggle('hidden',isSpecial&&!items.length);let finishedSection=finished.length?`<details class="finished-workout"><summary><span>Finished Workout</span><span class="completed-mark">${finished.length} completed today ✓</span></summary><div class="finished-list">${finished.map(ex=>exerciseCard(ex,true)).join('')}</div></details>`:'';const guidance=activeProgram==='hybrid'?LiftLogHybrid.guidance[selected.split(' ')[0]]:activeProgram==='enduro'?enduroGuidance[selected[0]]:'';const guide=guidance?'<p class="recommend">'+guidance+'</p>':'';
 $('#exerciseList').innerHTML=guide+active.map(ex=>exerciseCard(ex)).join('')+finishedSection+(activeProgram!=='hybrid'&&selected!=='All'&&!isSpecial?addExerciseCard(selected):'');}
 function renderCheckin(type){
  const dates=new Set(checks.filter(entry=>entry.type===type).map(entry=>entry.date));
@@ -390,11 +410,24 @@ function addExerciseCard(workout){return `<article class="card exercise"><div cl
 function esc(s){return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/[\r\n]/g," ").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 function createExercise(workout){let name=prompt('Exercise name:');if(!name)return;name=name.trim();if(!name)return;if(exByName(name)){alert('An exercise with that name already exists.');return}let setsRaw=prompt('How many sets?',3),repsRaw=prompt('Starting target reps?',10),weightRaw=prompt('Starting weight in lb (use 0 for bodyweight):',0);if([setsRaw,repsRaw,weightRaw].some(x=>x===null))return;let sets=Number(setsRaw),reps=Number(repsRaw),weight=Number(weightRaw),notes=prompt('Notes / form cues (optional):')||'';if(!Number.isInteger(sets)||sets<1||sets>20||!Number.isInteger(reps)||reps<1||reps>100||!Number.isFinite(weight)||weight<0||weight>2000){alert('Please enter valid targets: 1–20 sets, 1–100 reps, and 0–2000 lb.');return}custom.push({workout,name,sets,reps,weight,notes});persist();renderRoutine();fillExerciseSelect()}
 const durationUnits={sec:'seconds',min:'minutes',rounds:'rounds'};
-function editExercise(name){let ex=exByName(name);if(!ex)return;let setsRaw=prompt('Planned sets:',ex.sets),repsRaw=prompt('Target '+(durationUnits[ex.unit]||'reps')+(ex.perSide?' per side':'')+':',ex.reps),weightRaw=ex.unit?0:prompt('Target weight in lb (0 for bodyweight):',ex.weight),notes=prompt('Notes / form cues:',ex.notes||'');if([setsRaw,repsRaw,weightRaw,notes].some(x=>x===null))return;let sets=Number(setsRaw),reps=Number(repsRaw),weight=Number(weightRaw);if(!Number.isInteger(sets)||sets<1||sets>20||!Number.isInteger(reps)||reps<1||reps>100||!Number.isFinite(weight)||weight<0||weight>2000){alert('Please enter valid targets: 1–20 sets, 1–100 reps, and 0–2000 lb.');return}exerciseOverrides[exerciseOverrideKey(name)]={sets,reps,weight,notes};if(!ex.builtIn){let customEx=custom.find(x=>x.name===name);if(customEx)Object.assign(customEx,{sets,reps,weight,notes})}persist();renderRoutine();fillExerciseSelect();if($('#logExercise').value===name)loadExerciseDefaults()}
+function editExercise(name){let ex=exByName(name);if(!ex)return;let setsRaw=prompt('Planned sets:',ex.sets),repsRaw=prompt('Target '+(durationUnits[ex.unit]||'reps')+(ex.perSide?' per side':'')+':',ex.reps),weightRaw=ex.unit?0:prompt('Target weight in lb (0 for bodyweight):',ex.weight),notes=prompt('Notes / form cues:',ex.notes||'');if([setsRaw,repsRaw,weightRaw,notes].some(x=>x===null))return;let sets=Number(setsRaw),reps=Number(repsRaw),weight=Number(weightRaw);if(!Number.isInteger(sets)||sets<1||sets>20||!Number.isInteger(reps)||reps<1||reps>100||!Number.isFinite(weight)||weight<0||weight>2000){alert('Please enter valid targets: 1–20 sets, 1–100 reps, and 0–2000 lb.');return}if(saveExerciseSettings(name,{sets,reps,weight,notes})){renderRoutine();renderProgress();fillExerciseSelect();if($('#logExercise').value===name)loadExerciseDefaults()}}
 function fillExerciseSelect(){let current=$('#logExercise').value;$('#logExercise').innerHTML=allExercises().map(x=>`<option value="${x.name}">${x.name} — ${x.workout}</option>`).join('');if(current&&exByName(current))$('#logExercise').value=current}
 function prefillLog(name){showView('log');fillExerciseSelect();$('#logExercise').value=name;loadExerciseDefaults()}
-function loadExerciseDefaults(){let ex=exByName($('#logExercise').value);$('#logTarget').innerHTML=ex?targetLabel(ex.name):'';if(!ex)return;$('#log .lead').textContent=ex.unit?'Enter the '+(durationUnits[ex.unit]||'reps')+' you completed for each set.':'Enter the weight and reps you completed for every set.';let previous=logs.find(l=>l.exercise===ex.name),defaults=previous?.sets?.length?previous.sets:null;$('#sets').innerHTML='';for(let i=0;i<ex.sets;i++){let prior=defaults?.[i]||defaults?.[defaults.length-1];addSet(prior?prior.weight:ex.weight,prior?prior.reps:ex.reps)}$('#recommendation').textContent=progression(ex.name,ex.weight,ex.reps,ex.sets).text;renderLogProgress()}
-function makeWheel(kind,value){const unit=kind==='weight'?'lb':kind;let step=kind==='weight'?5:1,max=kind==='weight'?500:durationUnits[kind]?100:50,num=Math.max(0,Number(value)||0),values=[];for(let v=0;v<=max;v+=step)values.push(v);if(!values.includes(num)){values.push(num);values.sort((a,b)=>a-b)}return '<div class="wheel-compact" role="button" tabindex="0" aria-expanded="false" aria-label="Tap to change '+(kind==='weight'?'weight':durationUnits[kind]||'reps')+'">'+num+'<small>'+unit+'</small></div><div class="wheel" role="listbox" data-unit="'+unit+'" data-max="'+max+'" aria-label="'+(kind==='weight'?'Weight in pounds':kind==='sec'?'Seconds':kind==='min'?'Minutes':kind==='rounds'?'Rounds':'Repetitions')+'" tabindex="0"><div class="wheel-spacer"></div>'+values.map(v=>'<div class="wheel-option'+(v===num?' selected':'')+'" role="option" aria-selected="'+(v===num)+'" data-value="'+v+'">'+v+'</div>').join('')+'<div class="wheel-spacer"></div></div><div class="wheel-hint">'+(kind==='weight'?'Tap a value or drag':'Tap a value or drag')+'</div>'}
+function loadExerciseDefaults(){let ex=exByName($('#logExercise').value);$('#logTarget').innerHTML=ex?targetLabel(ex.name):'';if(!ex)return;$('#log .lead').textContent=ex.unit?'Enter the '+(durationUnits[ex.unit]||'reps')+' you completed for each set.':'Enter the weight and reps you completed for every set.';const goal=ex.nextGoal;
+const recent=logs.find(l=>l.exercise===ex.name&&completedSets(l).length);
+const defaults=goal?[]:completedSets(recent);
+$('#sets').innerHTML='';
+for(let i=0;i<(goal?.sets??ex.sets);i++){
+ const prior=defaults[i]??defaults.at(-1);
+ addSet(availableWeight(ex,goal?.weight??prior?.weight??ex.weight),goal?.reps??prior?.reps??ex.reps);
+}$('#recommendation').textContent=progression(ex.name,ex.weight,ex.reps,ex.sets).text;renderLogProgress()}
+function makeWheel(kind,value,ex){
+ const unit=kind==='weight'?'lb':kind;
+ const num=Math.max(0,Number(value)||0);
+ const max=kind==='weight'?2000:Math.max(num,durationUnits[kind]?100:50);
+ const values=kind==='weight'?weightOptions(ex,num):Array.from({length:max+1},(_,index)=>index);
+ if(!values.includes(num)){values.push(num);values.sort((a,b)=>a-b)}
+ return '<div class="wheel-compact" role="button" tabindex="0" aria-expanded="false" aria-label="Tap to change '+(kind==='weight'?'weight':durationUnits[kind]||'reps')+'">'+num+'<small>'+unit+'</small></div><div class="wheel" role="listbox" data-unit="'+unit+'" data-max="'+max+'" aria-label="'+(kind==='weight'?'Weight in pounds':kind==='sec'?'Seconds':kind==='min'?'Minutes':kind==='rounds'?'Rounds':'Repetitions')+'" tabindex="0"><div class="wheel-spacer"></div>'+values.map(v=>'<div class="wheel-option'+(v===num?' selected':'')+'" role="option" aria-selected="'+(v===num)+'" data-value="'+v+'">'+v+'</div>').join('')+'<div class="wheel-spacer"></div></div><div class="wheel-hint">'+'Tap a value or drag'+'</div>'}
 function openWheel(field){if(!field||field.classList.contains('open'))return;const wheel=field.querySelector('.wheel'),input=field.querySelector('input'),compact=field.querySelector('.wheel-compact');const center=()=>{const option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===Number(input.value));if(option)wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2};const onExpand=e=>{if(e.propertyName!=='max-height')return;wheel.removeEventListener('transitionend',onExpand);center()};wheel.addEventListener('transitionend',onExpand);field.classList.add('open');if(compact)compact.setAttribute('aria-expanded','true');requestAnimationFrame(()=>requestAnimationFrame(()=>{center();wheel.focus({preventScroll:true})}))}
 function closeWheel(field){if(field){field.classList.remove('open');field.classList.remove('dragging');const compact=field.querySelector('.wheel-compact');if(compact)compact.setAttribute('aria-expanded','false')}}
 function setWheelValue(wheel,input,value){const max=Number(wheel.dataset.max);const number=Math.max(0,Math.min(max,Number(value)||0));let option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===number);if(!option){option=document.createElement('div');option.className='wheel-option';option.setAttribute('role','option');option.dataset.value=String(number);option.textContent=String(number);option.setAttribute('aria-selected','false');const options=[...wheel.querySelectorAll('.wheel-option')],next=options.find(el=>Number(el.dataset.value)>number);wheel.insertBefore(option,next||wheel.lastElementChild)}input.value=String(number);const options=[...wheel.querySelectorAll('.wheel-option')];options.forEach(el=>{const active=el===option;el.classList.toggle('selected',active);el.setAttribute('aria-selected',String(active))});const compact=wheel.parentElement.querySelector('.wheel-compact');if(compact)compact.innerHTML=String(number)+'<small>'+wheel.dataset.unit+'</small>';if(wheel.parentElement.classList.contains('open'))wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2}
@@ -402,8 +435,13 @@ function mirrorSetValue(sourceInput){const sets=$('#sets'),row=sourceInput.close
 function bindWheel(wheel,input){
  const field=wheel.closest('.wheel-field'),compact=field.querySelector('.wheel-compact');
  let holdTimer=null,pointerId=null,held=false,wasOpen=false,startY=0,lastY=0,carry=0;
- const step=wheel.dataset.unit==='lb'?5:1,max=Number(wheel.dataset.max);
- const changeBy=delta=>{const next=Math.max(0,Math.min(max,(Number(input.value)||0)+delta*step));setWheelValue(wheel,input,next);mirrorSetValue(input)};
+ const changeBy=delta=>{
+  const values=[...wheel.querySelectorAll('.wheel-option')].map(option=>Number(option.dataset.value));
+  const index=values.indexOf(Number(input.value));
+  const next=values[Math.max(0,Math.min(values.length-1,index+delta))];
+  setWheelValue(wheel,input,next);
+  mirrorSetValue(input);
+ };
  const finish=e=>{
   if(e&&pointerId!==null&&e.pointerId!==pointerId)return;
   if(holdTimer)clearTimeout(holdTimer);holdTimer=null;
@@ -453,7 +491,7 @@ function bindWheel(wheel,input){
  }
  const div=document.createElement('div');
  div.className=ex?.unit?'set home-set':'set';
- const field=(kind,label,value,hidden=false)=>`<div class="wheel-field"${hidden?' hidden':''}>${hidden?'':`<label>${label}</label>${makeWheel(kind,value)}`}<input type="hidden" value="${Number(value)||0}"></div>`;
+ const field=(kind,label,value,hidden=false)=>`<div class="wheel-field"${hidden?' hidden':''}>${hidden?'':`<label>${label}</label>${makeWheel(kind,value,ex)}`}<input type="hidden" value="${Number(value)||0}"></div>`;
  const label=ex?.unit==='sec'?'Seconds':ex?.unit==='min'?'Minutes':ex?.unit==='rounds'?'Rounds':'Reps';
  div.innerHTML=`<div class="setno">${sets.children.length+1}</div>${field('weight','Weight (lb)',ex?.unit?0:weight,Boolean(ex?.unit))}${field(ex?.unit||'reps',label+(ex?.perSide?' per side':''),reps)}<button class="btn danger" title="Remove set" aria-label="Remove set" onclick="this.parentElement.remove();renumberSets()">×</button>`;
  sets.appendChild(div);
@@ -466,20 +504,130 @@ function toggleStopwatch(){if(stopwatchInterval){clearInterval(stopwatchInterval
 function resetStopwatch(){if(stopwatchInterval){clearInterval(stopwatchInterval);stopwatchInterval=null}stopwatchSeconds=0;renderStopwatch();$('#stopwatchStart').textContent='Start'}
 function calibratedGoal(name,baseWeight,baseReps,baseSets){
  const ex=exByName(name)||{name,weight:baseWeight,reps:baseReps,sets:baseSets};
- const result=window.LiftLogCoachEngine.assessExercise(ex,logs.filter(l=>l.exercise===name).slice(0,8));
+ if(ex.nextGoal)return{...ex.nextGoal,stage:'Custom goal',reason:'This goal stays active until you edit it or switch back to automatic progression.'};
+ const history=logs.filter(l=>l.exercise===name&&completedSets(l).length).slice(0,8);
+ const result=window.LiftLogCoachEngine.assessExercise(ex,history);
  return{weight:result.weight,reps:result.reps,sets:result.sets,stage:result.status,reason:result.why,history:result.history};
 }
-function progression(name,baseWeight,baseReps,baseSets){const ex=exByName(name);if(activeProgram!=='current'&&ex&&!ex.unit&&!ex.weight&&!logs.some(l=>l.exercise===name))return {stage:'Start',text:ex.notes};if(ex?.unit)return{stage:'Building',text:ex.notes};const t=calibratedGoal(name,baseWeight,baseReps,baseSets);return{stage:t.stage,text:t.stage+' — next goal: '+(t.weight||'bodyweight')+(t.weight?' lb':'')+' for '+t.reps+' reps × '+t.sets+' sets. '+t.reason}}
-function saveLog(){let ex=exByName($('#logExercise').value);let sets=[...$('#sets').children].map(row=>{let i=row.querySelectorAll('input');return{weight:+i[0].value,reps:+i[1].value}}).filter(s=>s.weight||s.reps);if(!sets.length){alert('Add at least one completed set first.');return}logs.unshift({id:Date.now(),date:$('#logDate').value,exercise:ex.name,workout:ex.workout,sets,notes:$('#logNotes').value.trim()});persist();$('#logNotes').value='';resetStopwatch();renderHome();renderRoutine();let r=progression(ex.name,ex.weight,ex.reps,ex.sets);alert(r.stage==='Building'?'Workout saved!':r.text);selected=ex.workout;showView('routine')}
+function progression(name,baseWeight,baseReps,baseSets){const ex=exByName(name);if(activeProgram!=='current'&&ex&&!ex.unit&&!ex.weight&&!ex.nextGoal&&!logs.some(l=>l.exercise===name&&completedSets(l).length))return {stage:'Start',text:ex.notes};if(ex?.unit)return{stage:'Building',text:ex.notes};const t=calibratedGoal(name,baseWeight,baseReps,baseSets);return{stage:t.stage,text:t.stage+' — next goal: '+(t.weight||'bodyweight')+(t.weight?' lb':'')+' for '+t.reps+' reps × '+t.sets+' sets. '+t.reason}}
+function saveLog(previous){
+ const ex=exByName($('#logExercise').value);
+ const rows=[...$('#sets').children].map(row=>{
+  const [weight,reps]=row.querySelectorAll('input');
+  return {weight:Number(weight.value),reps:Number(reps.value)};
+ });
+ const sets=completedSets({sets:rows});
+ if(!sets.length){alert('Add at least one set with a positive rep or duration before saving.');return false}
+ const index=previous?.exercise===ex.name?logs.indexOf(previous):-1;
+ const before=logs;
+ logs=[{id:index<0?Date.now():previous.id,date:$('#logDate').value,exercise:ex.name,workout:ex.workout,sets,notes:$('#logNotes').value.trim()},...logs.filter((_,i)=>i!==index)];
+ try{persist()}catch(error){
+  logs=before;
+  logsByProgram[activeProgram]=before;
+  alert('Lift Log could not save this workout on this device.');
+  return false;
+ }
+ $('#logNotes').value='';
+ resetStopwatch();
+ renderHome();
+ const goal=progression(ex.name,ex.weight,ex.reps,ex.sets);
+ alert(goal.stage==='Building'?'Workout saved!':goal.text);
+ selected=ex.workout;
+ showView('routine');
+ return true;
+}
 function showExerciseProgress(name){selected=exByName(name).workout;showView('progress');let el=$('#progressDetail');el.dataset.focus=name;renderProgress()}
 function logItem(l){let ex=exByName(l.exercise),vol=l.sets.reduce((a,s)=>a+s.weight*s.reps,0);return `<div class="log-item">${exerciseThumb(l.exercise)}<div style="flex:1"><div class="row"><strong>${l.exercise}</strong>${ex?.unit?'':`<span class="volume">${vol.toLocaleString()} lb</span>`}</div>${targetLabel(l.exercise)}<p>${setSummary(l.sets,ex)}${l.notes?'<br>'+l.notes:''}</p></div></div>`}
 function renderRecentLogs(){if(!logs.length)return '<div class="empty">No sessions saved yet. Your first finished workout will appear here.</div>';let groups={};logs.forEach(l=>(groups[l.date]||(groups[l.date]=[])).push(l));return Object.keys(groups).sort().reverse().map(date=>`<details class="date-group" ${date===today()?'open':''}><summary><span>${date===today()?'Today':formatDate(date)}</span><span class="meta">${groups[date].length} exercise${groups[date].length===1?'':'s'}</span></summary><div class="date-logs">${groups[date].map(logItem).join('')}</div></details>`).join('')}
 function usesRepProgress(name){return Boolean(exByName(name)?.unit)||/^(pull[ -]?ups?|chin[ -]?ups?|(?:dead[ -]?)?hangs?)$/i.test(name.trim())}
 function workoutAverage(log,metric){let values=log.sets.map(set=>Number(set[metric])||0);return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:0}
 function renderLogProgress(){let name=$('#logExercise').value,el=$('#logProgressCard');if(!name||!el)return;let related=logs.filter(l=>l.exercise===name).slice(0,8),repProgress=usesRepProgress(name),metric=repProgress?'reps':'weight',unit=exByName(name)?.unit||(repProgress?'reps':'lb'),averages=related.map(l=>workoutAverage(l,metric)),max=Math.max(1,...averages),title=unit==='sec'?'Average hold per workout':unit==='min'?'Average minutes per workout':repProgress?'Average reps per workout':'Average weight per workout';el.innerHTML=`<h2>${title}</h2><div class="chart">${related.length?related.slice().reverse().map(l=>{let average=workoutAverage(l,metric),display=Number.isInteger(average)?average:average.toFixed(1);return `<i style="height:${Math.max(8,average/max*100)}%"><span style="bottom:-38px;line-height:1.25;white-space:nowrap"><strong style="color:var(--lime)">${display}</strong><br><small>${formatDate(l.date)}</small></span></i>`}).join(''):'<span class="inline">Finish this exercise to see your progress graph.</span>'}</div><p class="inline" style="margin:48px 0 0">${related.length?`Each bar shows the average ${durationUnits[unit]||(repProgress?'reps':'weight')} across all completed sets.`:'Your saved workouts will appear here automatically.'}</p>`}
-function renderProgress(){let focus=$('#progressDetail').dataset.focus||allExercises()[0]?.name;if(!focus){$('#recentLogs').innerHTML='<div class="empty">No exercises available.</div>';return}let ex=exByName(focus),related=logs.filter(l=>l.exercise===focus).slice(0,8),repProgress=usesRepProgress(focus),metric=repProgress?'reps':'weight',unit=ex?.unit||(repProgress?'reps':'lb'),averages=related.map(l=>workoutAverage(l,metric));$('#recentLogs').innerHTML=renderRecentLogs();let pr=related.length?Math.max(...related.flatMap(l=>l.sets.map(s=>Number(s[metric])||0))):0,max=Math.max(1,...averages),chartTitle=repProgress?'Average reps per workout':'Average weight per workout';$('#progressDetail').innerHTML=`<div class="formrow"><div><label>Exercise</label><select onchange="$('#progressDetail').dataset.focus=this.value;renderProgress()">${allExercises().map(x=>`<option value="${x.name}" ${x.name===focus?'selected':''}>${x.name}</option>`).join('')}</select>${targetLabel(focus)}</div><div><label>${unit==='sec'?'Longest hold':unit==='min'?'Longest ride':repProgress?'Rep record':'Personal record'}</label><div style="padding:11px 0;font-weight:900;color:var(--lime)">${pr||'—'} ${pr?unit:''}</div></div></div><div class="progress-tabs"><button class="btn small" type="button" onclick="showProgressTab('expected')">Expected next workout</button><button class="btn small alt" type="button" onclick="showProgressTab('average')">Average per workout</button></div><div id="progressTabContent"></div>`;showProgressTab($('#progressDetail').dataset.tab||'expected')}
-function expectedTarget(ex){return calibratedGoal(ex.name,ex.weight,ex.reps,ex.sets)}
-function showProgressTab(tab){let root=$('#progressDetail'),host=$('#progressTabContent');if(!root||!host)return;root.dataset.tab=tab;let ex=exByName(root.dataset.focus||allExercises()[0]?.name);if(!ex)return;let related=logs.filter(l=>l.exercise===ex.name).slice(0,8),rep=usesRepProgress(ex.name),metric=rep?'reps':'weight',unit=ex.unit||(rep?'reps':'lb'),averages=related.map(l=>workoutAverage(l,metric)),max=Math.max(1,...averages);if(tab==='expected'){if(ex.unit){host.innerHTML=`<div class="recommend"><strong>${exercisePlan(ex)}</strong></div>`;return}let t=expectedTarget(ex);host.innerHTML=`<div class="recommend"><strong>${t.stage}</strong><p>Next goal for ${ex.name}: <strong>${t.weight||"Bodyweight"}${t.weight?" lb":""} × ${t.reps} reps × ${t.sets} sets.</strong></p><p class="inline">${t.reason} This goal compares up to two recent sessions at your working weight.</p><div class="formrow"><div><label>Target weight (lb)</label><input id="expectedWeight" type="number" min="0" step="5" value="${t.weight}"></div><div><label>Target reps</label><input id="expectedReps" type="number" min="0" step="1" value="${t.reps}"></div><div><label>Sets</label><input id="expectedSets" type="number" min="1" step="1" value="${t.sets}"></div></div></div>`}else{host.innerHTML=`<h3 style="margin:18px 0 4px">${unit==='sec'?'Average hold per workout':unit==='min'?'Average minutes per workout':rep?'Average reps per workout':'Average weight per workout'}</h3><div class="chart">${related.length?related.slice().reverse().map(l=>{let a=workoutAverage(l,metric),d=Number.isInteger(a)?a:a.toFixed(1);return `<i title="${formatDate(l.date)}: ${d} ${unit}" style="height:${Math.max(8,a/max*100)}%"><span>${d}</span></i>`}).join(''):'<span class="inline">Finish workouts to see your chart.</span>'}</div><p class="inline" style="margin:28px 0 0">${related.length} saved workouts · average ${durationUnits[unit]||(rep?'reps':'weight')} across completed sets per workout.</p>`}}
+function renderProgress(){let focus=exByName($('#progressDetail').dataset.focus)?.name||allExercises()[0]?.name;$('#progressDetail').dataset.focus=focus||'';if(!focus){$('#recentLogs').innerHTML='<div class="empty">No exercises available.</div>';return}let ex=exByName(focus),related=logs.filter(l=>l.exercise===focus).slice(0,8),repProgress=usesRepProgress(focus),metric=repProgress?'reps':'weight',unit=ex?.unit||(repProgress?'reps':'lb'),averages=related.map(l=>workoutAverage(l,metric));$('#recentLogs').innerHTML=renderRecentLogs();let pr=related.length?Math.max(...related.flatMap(l=>l.sets.map(s=>Number(s[metric])||0))):0,max=Math.max(1,...averages),chartTitle=repProgress?'Average reps per workout':'Average weight per workout';$('#progressDetail').innerHTML=`<div class="formrow"><div><label>Exercise</label><select onchange="$('#progressDetail').dataset.focus=this.value;renderProgress()">${allExercises().map(x=>`<option value="${x.name}" ${x.name===focus?'selected':''}>${x.name}</option>`).join('')}</select>${targetLabel(focus)}</div><div><label>${unit==='sec'?'Longest hold':unit==='min'?'Longest ride':repProgress?'Rep record':'Personal record'}</label><div style="padding:11px 0;font-weight:900;color:var(--lime)">${pr||'—'} ${pr?unit:''}</div></div></div><div class="progress-tabs"><button class="btn small" type="button" onclick="showProgressTab('expected')">Expected next workout</button><button class="btn small alt" type="button" onclick="showProgressTab('average')">Average per workout</button></div><div id="progressTabContent"></div>`;showProgressTab($('#progressDetail').dataset.tab||'expected')}
+function saveNextGoal(event,ex){
+ event.preventDefault();
+ const form=event.currentTarget;
+ const fields=new FormData(form);
+ const nextGoal={weight:Number(fields.get('weight')),reps:Number(fields.get('reps')),sets:Number(fields.get('sets'))};
+ if(availableWeight(ex,nextGoal.weight)!==nextGoal.weight){
+  form.querySelector('[role="status"]').textContent='Choose a weight offered by this machine.';
+  return;
+ }
+ if(saveExerciseSettings(ex.name,{nextGoal}))refreshGoalSettings(ex);
+}
+function saveMachineWeights(event,ex){
+ event.preventDefault();
+ const form=event.currentTarget;
+ const fields=new FormData(form);
+ const machine={first:Number(fields.get('first')),step:Number(fields.get('step'))};
+ if(fields.get('last')!=='')machine.last=Number(fields.get('last'));
+ if(!validMachineWeights(machine)){
+  form.querySelector('[role="status"]').textContent='Enter a first and last load that match the weight increment, or leave the last load blank.';
+  return;
+ }
+ const nextGoal=ex.nextGoal?{...ex.nextGoal,weight:availableWeight({machine},ex.nextGoal.weight)}:null;
+ if(saveExerciseSettings(ex.name,{machine,nextGoal}))refreshGoalSettings(ex,true);
+}
+function refreshGoalSettings(ex,machineOpen=false){
+ if($('#logExercise').value===ex.name)loadExerciseDefaults();
+ showProgressTab('expected');
+ $('#machineWeights').open=machineOpen;
+ $(machineOpen?'#machineWeightsForm [role="status"]':'#nextGoalForm [role="status"]').textContent=machineOpen?'Weight settings saved.':'Goal settings saved.';
+}
+function renderNextGoal(host,ex){
+ if(ex.unit){
+  host.innerHTML=`<div class="recommend"><strong>${exercisePlan(ex)}</strong></div>`;
+  return;
+ }
+ const goal=calibratedGoal(ex.name,ex.weight,ex.reps,ex.sets);
+ const [,first,second]=weightOptions(ex);
+ const machine=ex.machine;
+ host.innerHTML=`<div class="recommend"><strong>${goal.stage}</strong>
+ <p>Next goal for ${ex.name}: <strong>${goal.weight||'Bodyweight'}${goal.weight?' lb':''} × ${goal.reps} reps × ${goal.sets} sets.</strong></p>
+ <p class="inline">${goal.reason}</p>
+ <form id="nextGoalForm">
+  <div class="formrow">
+   <div><label for="expectedWeight">Target weight (lb)</label><input id="expectedWeight" name="weight" type="number" min="0" max="2000" step="any" required value="${goal.weight}"></div>
+   <div><label for="expectedReps">Target reps</label><input id="expectedReps" name="reps" type="number" min="1" max="1000" required value="${goal.reps}"></div>
+   <div><label for="expectedSets">Sets</label><input id="expectedSets" name="sets" type="number" min="1" max="20" required value="${goal.sets}"></div>
+  </div>
+  <button class="btn small" type="submit">Save next goal</button>
+  ${ex.nextGoal?'<button class="btn small alt" type="button" id="resetNextGoal">Use automatic goal</button>':''}
+  <p class="inline" role="status"></p>
+ </form></div>
+ <details id="machineWeights">
+  <summary>Machine weights</summary>
+  <form id="machineWeightsForm">
+   <div class="formrow">
+    <div><label for="firstWeight">First load (lb)</label><input id="firstWeight" name="first" type="number" min="0.01" max="2000" step="0.01" required value="${machine?.first??first}"></div>
+    <div><label for="weightIncrement">Increment (lb)</label><input id="weightIncrement" name="step" type="number" min="1" max="100" step="0.01" required value="${machine?.step??(second-first)}"></div>
+    <div><label for="lastWeight">Highest load (optional)</label><input id="lastWeight" name="last" type="number" min="0.01" max="2000" step="0.01" value="${machine?.last??''}"></div>
+   </div>
+   <p class="inline">Applies to this exercise in ${programLabels[activeProgram]}. Saving can adjust a custom goal to match the available weights.</p>
+   <button class="btn small" type="submit">Save machine weights</button>
+   ${machine?'<button class="btn small alt" type="button" id="resetMachineWeights">Use default weights</button>':''}
+   <p class="inline" role="status"></p>
+  </form>
+ </details>`;
+ $('#nextGoalForm').onsubmit=event=>saveNextGoal(event,ex);
+ $('#machineWeightsForm').onsubmit=event=>saveMachineWeights(event,ex);
+ if(ex.nextGoal)$('#resetNextGoal').onclick=()=>{
+  if(saveExerciseSettings(ex.name,{nextGoal:null}))refreshGoalSettings(ex);
+ };
+ if(machine)$('#resetMachineWeights').onclick=()=>{
+  if(saveExerciseSettings(ex.name,{machine:null}))refreshGoalSettings(ex,true);
+ };
+}
+function showProgressTab(tab){
+ const root=$('#progressDetail'),host=$('#progressTabContent');
+ if(!root||!host)return;
+ root.dataset.tab=tab;
+ const ex=exByName(root.dataset.focus);
+ if(!ex)return;
+ if(tab==='expected'){renderNextGoal(host,ex);return}
+ const related=logs.filter(l=>l.exercise===ex.name).slice(0,8);
+ const rep=usesRepProgress(ex.name),metric=rep?'reps':'weight',unit=ex.unit||(rep?'reps':'lb');
+ const averages=related.map(l=>workoutAverage(l,metric)),max=Math.max(1,...averages);
+ host.innerHTML=`<h3 style="margin:18px 0 4px">${unit==='sec'?'Average hold per workout':unit==='min'?'Average minutes per workout':rep?'Average reps per workout':'Average weight per workout'}</h3><div class="chart">${related.length?related.slice().reverse().map(l=>{let a=workoutAverage(l,metric),d=Number.isInteger(a)?a:a.toFixed(1);return `<i title="${formatDate(l.date)}: ${d} ${unit}" style="height:${Math.max(8,a/max*100)}%"><span>${d}</span></i>`}).join(''):'<span class="inline">Finish workouts to see your chart.</span>'}</div><p class="inline" style="margin:28px 0 0">${related.length} saved workouts · average ${durationUnits[unit]||(rep?'reps':'weight')} across completed sets per workout.</p>`}
 function clearLogs(){if(confirm('Clear all saved strength workout logs from this device? Abs and Stretching check-ins will stay.')){logs=[];persist();renderHome();renderProgress()}}
 setTheme(localStorage.getItem(themeKey)||'forest');$('#today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});$('#logDate').value=today();baseWorkouts=currentWorkouts;special=['Abs','Stretching'];fillExerciseSelect();loadExerciseDefaults();renderHome();renderRoutine();renderProgress();$('#activeProgramLabel').textContent='Program: Current Workouts';$('#programPicker').classList.remove('hidden');
 </script><script>
@@ -496,4 +644,4 @@ let wasHidden=back.classList.contains('hidden');new MutationObserver(()=>{const 
 if('ResizeObserver'in window)new ResizeObserver(measure).observe(back);
 measure();setTimeout(measure,250);
 })();
-</script><script src="./coaching.js?v=7"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=4"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=44").catch(()=>{});</script></body></html>
+</script><script src="./coaching.js?v=8"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=5"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=45").catch(()=>{});</script></body></html>
