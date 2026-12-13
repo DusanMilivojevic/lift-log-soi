@@ -29,7 +29,7 @@
       ['Tibialis raises',2,15,0,'Lean on a wall, keep your heels planted, and raise your toes.','reps',false,[15,20]]
     ],
     'Fri · Upper Endurance & Muscle': [
-      ['Chest press (endurance)',3,15,0,'Use a lighter load than Tuesday and stop before shoulder discomfort.',null,false,[12,15]],
+      ['Chest press (endurance)',3,15,0,'Use a lighter load than in Upper Strength and stop before shoulder discomfort.',null,false,[12,15]],
       ['Seated cable row (endurance)',3,15,0,'Keep the reps smooth and leave room for a few more reps.',null,false,[12,15]],
       ['Fly machine',2,12,0,'Use a comfortable range. If the fly feels unstable, use the familiar vertical chest press instead.',null,false,[12,15]],
       ['Reverse cable fly (endurance)',2,15,0,'Use a light load and keep the motion controlled.',null,false,[12,15]],
@@ -55,7 +55,7 @@
     Tue:'40–45 min · Use a stable range. Start with the press, pulldown and row.',
     Wed:'35–45 min · Do the balance drills first and keep the bike easy.',
     Thu:'40–45 min · If time runs short, alternate the two hip machines by week.',
-    Fri:'35–45 min · Use lighter loads than on Tuesday and leave a few good reps in reserve.',
+    Fri:'35–45 min · Use lighter loads than in Upper Strength and leave a few good reps in reserve.',
     Sat:'35–45 min · A hard trail ride replaces this session.',
     Sun:'10–15 min · Keep mobility easy or take full rest.'
   };
