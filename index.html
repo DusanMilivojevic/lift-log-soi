@@ -59,7 +59,7 @@
   <h1 id="programPickerTitle">Which program are you doing?</h1>
   <p class="lead">Your workout history stays separate for each program. You can switch programs any time.</p>
   <button class="program-choice" type="button" onclick="chooseProgram('current')"><strong>Current Workouts</strong><span>Your existing workout split and exercises</span><em>Keep training as usual →</em></button>
-  <button class="program-choice enduro" type="button" onclick="chooseProgram('enduro')"><strong>New Enduro Program</strong><span>6 training days · 3 optional home swaps · 1 rest day</span><em>Train for hard enduro →</em></button>
+  <button class="program-choice enduro" type="button" onclick="chooseProgram('enduro')"><strong>Demo</strong><span>6 training days · 3 optional home swaps · 1 rest day</span><em>Train for hard enduro →</em></button>
   <button class="program-choice" type="button" onclick="chooseProgram('hybrid')"><strong>Hybrid Enduro</strong><span>Strength, endurance and mobility · 7 flexible sessions</span></button>
  </div>
 </div>
@@ -181,7 +181,7 @@ const enduroHomeSessions={
 };
 let baseWorkouts=currentWorkouts;
 let special=['Abs','Stretching'];
-const programLabels={current:'Current Workouts',enduro:'New Enduro Program',hybrid:'Hybrid Enduro'};
+const programLabels={current:'Current Workouts',enduro:'Demo',hybrid:'Hybrid Enduro'};
 const programWorkouts={current:currentWorkouts,enduro:enduroWorkouts,hybrid:LiftLogHybrid.workouts};
 const key='lift-log-soi-v2';
 let saved=JSON.parse(localStorage.getItem(key)||'{}');let activeProgram='current';let logsByProgram=saved.logsByProgram||{current:saved.logs||[],enduro:[]};let checksByProgram=saved.checksByProgram||{current:saved.checks||[],enduro:[]};let logs=logsByProgram[activeProgram]||[];let checks=checksByProgram[activeProgram]||[];let custom=saved.custom||[];let exerciseOverrides=saved.exerciseOverrides||{};let selected='All';
