@@ -496,16 +496,37 @@ function updateSetColumnHead(ex){
  header.querySelector('.set-weight-heading').hidden=Boolean(ex.unit);
  header.querySelector('.set-metric-heading').textContent=(durationUnits[ex.unit]||'reps').toUpperCase();
 }
-function makeWheel(kind,value){const unit=kind==='weight'?'lb':kind;let step=kind==='weight'?5:1,max=kind==='weight'?500:durationUnits[kind]?100:50,num=Math.max(0,Number(value)||0),values=[];for(let v=0;v<=max;v+=step)values.push(v);if(!values.includes(num)){values.push(num);values.sort((a,b)=>a-b)}return '<div class="wheel-compact" role="button" tabindex="0" aria-expanded="false" aria-label="Tap to change '+(kind==='weight'?'weight':durationUnits[kind]||'reps')+'">'+num+'<small>'+unit+'</small></div><div class="wheel" role="listbox" data-unit="'+unit+'" data-max="'+max+'" aria-label="'+(kind==='weight'?'Weight in pounds':kind==='sec'?'Seconds':kind==='min'?'Minutes':kind==='rounds'?'Rounds':'Repetitions')+'" tabindex="0"><div class="wheel-spacer"></div>'+values.map(v=>'<div class="wheel-option'+(v===num?' selected':'')+'" role="option" aria-selected="'+(v===num)+'" data-value="'+v+'">'+v+'</div>').join('')+'<div class="wheel-spacer"></div></div><div class="wheel-hint">'+(kind==='weight'?'Tap a value or drag':'Tap a value or drag')+'</div>'}
+const shoulderCableStack={step:2.5,min:2.5,max:75};
+function makeWheel(kind,value,stack){
+ const unit=kind==='weight'?'lb':kind;
+ const step=stack?.step??(kind==='weight'?5:1);
+ const min=stack?.min??0;
+ const max=stack?.max??(kind==='weight'?500:durationUnits[kind]?100:50);
+ const num=Math.max(0,Number(value)||0);
+ const values=[];
+ for(let v=min;v<=max;v+=step)values.push(v);
+ if(!values.includes(num)){values.push(num);values.sort((a,b)=>a-b)}
+ const label=kind==='weight'?'weight':durationUnits[kind]||'reps';
+ const listLabel=kind==='weight'?'Weight in pounds':kind==='sec'?'Seconds':kind==='min'?'Minutes':kind==='rounds'?'Rounds':'Repetitions';
+ return `<div class="wheel-compact" role="button" tabindex="0" aria-expanded="false" aria-label="Tap to change ${label}">${num}<small>${unit}</small></div>
+ <div class="wheel" role="listbox" data-unit="${unit}" data-step="${step}" data-min="${min}" data-max="${max}" aria-label="${listLabel}" tabindex="0"><div class="wheel-spacer"></div>${values.map(v=>`<div class="wheel-option${v===num?' selected':''}" role="option" aria-selected="${v===num}" data-value="${v}">${v}</div>`).join('')}<div class="wheel-spacer"></div></div>
+ <div class="wheel-hint">Tap a value or drag</div>`;
+}
 function openWheel(field){if(!field||field.classList.contains('open'))return;const wheel=field.querySelector('.wheel'),input=field.querySelector('input'),compact=field.querySelector('.wheel-compact');const center=()=>{const option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===Number(input.value));if(option)wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2};const onExpand=e=>{if(e.propertyName!=='max-height')return;wheel.removeEventListener('transitionend',onExpand);center()};wheel.addEventListener('transitionend',onExpand);field.classList.add('open');if(compact)compact.setAttribute('aria-expanded','true');requestAnimationFrame(()=>requestAnimationFrame(()=>{center();wheel.focus({preventScroll:true})}))}
 function closeWheel(field){if(field){field.classList.remove('open');field.classList.remove('dragging');const compact=field.querySelector('.wheel-compact');if(compact)compact.setAttribute('aria-expanded','false')}}
-function setWheelValue(wheel,input,value){const max=Number(wheel.dataset.max);const number=Math.max(0,Math.min(max,Number(value)||0));let option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===number);if(!option){option=document.createElement('div');option.className='wheel-option';option.setAttribute('role','option');option.dataset.value=String(number);option.textContent=String(number);option.setAttribute('aria-selected','false');const options=[...wheel.querySelectorAll('.wheel-option')],next=options.find(el=>Number(el.dataset.value)>number);wheel.insertBefore(option,next||wheel.lastElementChild)}input.value=String(number);const options=[...wheel.querySelectorAll('.wheel-option')];options.forEach(el=>{const active=el===option;el.classList.toggle('selected',active);el.setAttribute('aria-selected',String(active))});const compact=wheel.parentElement.querySelector('.wheel-compact');if(compact)compact.innerHTML=String(number)+'<small>'+wheel.dataset.unit+'</small>';if(wheel.parentElement.classList.contains('open'))wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2}
+function setWheelValue(wheel,input,value){const max=Number(wheel.dataset.min)?Infinity:Number(wheel.dataset.max);const number=Math.max(0,Math.min(max,Number(value)||0));let option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===number);if(!option){option=document.createElement('div');option.className='wheel-option';option.setAttribute('role','option');option.dataset.value=String(number);option.textContent=String(number);option.setAttribute('aria-selected','false');const options=[...wheel.querySelectorAll('.wheel-option')],next=options.find(el=>Number(el.dataset.value)>number);wheel.insertBefore(option,next||wheel.lastElementChild)}input.value=String(number);const options=[...wheel.querySelectorAll('.wheel-option')];options.forEach(el=>{const active=el===option;el.classList.toggle('selected',active);el.setAttribute('aria-selected',String(active))});const compact=wheel.parentElement.querySelector('.wheel-compact');if(compact)compact.innerHTML=String(number)+'<small>'+wheel.dataset.unit+'</small>';if(wheel.parentElement.classList.contains('open'))wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2}
 function mirrorSetValue(sourceInput){const sets=$('#sets'),row=sourceInput.closest('.set');if(!sets||!row)return;const index=[...row.querySelectorAll('.wheel-field input')].indexOf(sourceInput);if(index<0)return;const rows=[...sets.children],start=rows.indexOf(row);if(start<0)return;rows.slice(start+1).forEach(nextRow=>{const field=nextRow.querySelectorAll('.wheel-field')[index],target=field?.querySelector('input'),wheel=field?.querySelector('.wheel');if(target&&wheel)setWheelValue(wheel,target,sourceInput.value)})}
 function bindWheel(wheel,input){
  const field=wheel.closest('.wheel-field'),compact=field.querySelector('.wheel-compact');
  let holdTimer=null,pointerId=null,held=false,wasOpen=false,startY=0,lastY=0,carry=0;
- const step=wheel.dataset.unit==='lb'?5:1,max=Number(wheel.dataset.max);
- const changeBy=delta=>{const next=Math.max(0,Math.min(max,(Number(input.value)||0)+delta*step));setWheelValue(wheel,input,next);mirrorSetValue(input)};
+ const step=Number(wheel.dataset.step),min=Number(wheel.dataset.min),max=Number(wheel.dataset.max);
+ const changeBy=delta=>{
+  let current=Number(input.value)||0;
+  if(min&&current%step)current=(delta>0?Math.floor(current/step):Math.ceil(current/step))*step;
+  const next=Math.max(min,Math.min(max,current+delta*step));
+  setWheelValue(wheel,input,next);
+  mirrorSetValue(input);
+ };
  const finish=e=>{
   if(e&&pointerId!==null&&e.pointerId!==pointerId)return;
   if(holdTimer)clearTimeout(holdTimer);holdTimer=null;
@@ -555,7 +576,8 @@ function bindWheel(wheel,input){
  }
  const div=document.createElement('div');
  div.className=ex?.unit?'set home-set':'set';
- const field=(kind,label,value,hidden=false)=>`<div class="wheel-field"${hidden?' hidden':''}>${hidden?'':`<label>${label}</label>${makeWheel(kind,value)}`}<input type="hidden" value="${Number(value)||0}"></div>`;
+ const stack=/^(Cable lateral raises|Reverse cable fly)( \(endurance\))?$/.test(ex?.name)?shoulderCableStack:undefined;
+ const field=(kind,label,value,hidden=false)=>`<div class="wheel-field"${hidden?' hidden':''}>${hidden?'':`<label>${label}</label>${makeWheel(kind,value,kind==='weight'?stack:undefined)}`}<input type="hidden" value="${Number(value)||0}"></div>`;
  const label=ex?.unit==='sec'?'Seconds':ex?.unit==='min'?'Minutes':ex?.unit==='rounds'?'Rounds':'Reps';
  div.innerHTML=`<div class="setno">${sets.children.length+1}</div>${field('weight','Weight (lb)',ex?.unit?0:weight,Boolean(ex?.unit))}${field(ex?.unit||'reps',label+(ex?.perSide?' per side':''),reps)}<button class="btn danger" title="Remove set" aria-label="Remove set" onclick="this.parentElement.remove();renumberSets()">×</button>`;
  sets.appendChild(div);
@@ -598,4 +620,4 @@ let wasHidden=back.classList.contains('hidden');new MutationObserver(()=>{const 
 if('ResizeObserver'in window)new ResizeObserver(measure).observe(back);
 measure();setTimeout(measure,250);
 })();
-</script><script src="./coaching.js?v=8"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=4"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=46").catch(()=>{});</script></body></html>
+</script><script src="./coaching.js?v=8"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=4"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=47").catch(()=>{});</script></body></html>
