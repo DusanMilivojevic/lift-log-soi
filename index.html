@@ -49,7 +49,7 @@
     .form-video:hover,.form-video:focus-visible{border-color:#c7f36b;background:#34482c}
   </style>
   <link rel="stylesheet" href="./design-system.css?v=15">
-<script src="./coach-engine.js?v=3"></script>
+<script src="./coach-engine.js?v=4"></script>
 <script src="./hybrid-program.js?v=2"></script>
 </head>
 <body>
@@ -497,19 +497,22 @@ function updateSetColumnHead(ex){
  header.querySelector('.set-metric-heading').textContent=(durationUnits[ex.unit]||'reps').toUpperCase();
 }
 const shoulderCableStack={step:2.5,min:2.5,max:75};
+const ropePushdownStack={min:5,max:95,values:[5,10,15,20,25,30,35,42.5,50,57.5,65,72.5,80,87.5,95]};
+function isRopePushdown(name){return /^rope triceps pushdown(?: \(endurance\))?$/i.test(String(name||''));}
+function stackStep(values,current,delta){if(!delta)return current;const candidates=delta>0?values.filter(v=>v>current):values.filter(v=>v<current).reverse();return candidates[Math.min(Math.abs(delta)-1,candidates.length-1)]??(delta>0?values.at(-1):values[0]);}
 function makeWheel(kind,value,stack){
  const unit=kind==='weight'?'lb':kind;
  const step=stack?.step??(kind==='weight'?5:1);
  const min=stack?.min??0;
  const max=stack?.max??(kind==='weight'?500:durationUnits[kind]?100:50);
  const num=Math.max(0,Number(value)||0);
- const values=[];
- for(let v=min;v<=max;v+=step)values.push(v);
+ const values=stack?.values?[...stack.values]:[];
+ if(!stack?.values)for(let v=min;v<=max;v+=step)values.push(v);
  if(!values.includes(num)){values.push(num);values.sort((a,b)=>a-b)}
  const label=kind==='weight'?'weight':durationUnits[kind]||'reps';
  const listLabel=kind==='weight'?'Weight in pounds':kind==='sec'?'Seconds':kind==='min'?'Minutes':kind==='rounds'?'Rounds':'Repetitions';
  return `<div class="wheel-compact" role="button" tabindex="0" aria-expanded="false" aria-label="Tap to change ${label}">${num}<small>${unit}</small></div>
- <div class="wheel" role="listbox" data-unit="${unit}" data-step="${step}" data-min="${min}" data-max="${max}" aria-label="${listLabel}" tabindex="0"><div class="wheel-spacer"></div>${values.map(v=>`<div class="wheel-option${v===num?' selected':''}" role="option" aria-selected="${v===num}" data-value="${v}">${v}</div>`).join('')}<div class="wheel-spacer"></div></div>
+ <div class="wheel" role="listbox" data-unit="${unit}" data-step="${step}" data-min="${min}" data-max="${max}" data-values="${stack?.values?.join(',')||''}" aria-label="${listLabel}" tabindex="0"><div class="wheel-spacer"></div>${values.map(v=>`<div class="wheel-option${v===num?' selected':''}" role="option" aria-selected="${v===num}" data-value="${v}">${v}</div>`).join('')}<div class="wheel-spacer"></div></div>
  <div class="wheel-hint">Tap a value or drag</div>`;
 }
 function openWheel(field){if(!field||field.classList.contains('open'))return;const wheel=field.querySelector('.wheel'),input=field.querySelector('input'),compact=field.querySelector('.wheel-compact');const center=()=>{const option=[...wheel.querySelectorAll('.wheel-option')].find(el=>Number(el.dataset.value)===Number(input.value));if(option)wheel.scrollTop=option.offsetTop+option.offsetHeight/2-wheel.clientHeight/2};const onExpand=e=>{if(e.propertyName!=='max-height')return;wheel.removeEventListener('transitionend',onExpand);center()};wheel.addEventListener('transitionend',onExpand);field.classList.add('open');if(compact)compact.setAttribute('aria-expanded','true');requestAnimationFrame(()=>requestAnimationFrame(()=>{center();wheel.focus({preventScroll:true})}))}
@@ -522,6 +525,7 @@ function bindWheel(wheel,input){
  const step=Number(wheel.dataset.step),min=Number(wheel.dataset.min),max=Number(wheel.dataset.max);
  const changeBy=delta=>{
   let current=Number(input.value)||0;
+  if(wheel.dataset.values){setWheelValue(wheel,input,stackStep(wheel.dataset.values.split(',').map(Number),current,delta));mirrorSetValue(input);return;}
   if(min&&current%step)current=(delta>0?Math.floor(current/step):Math.ceil(current/step))*step;
   const next=Math.max(min,Math.min(max,current+delta*step));
   setWheelValue(wheel,input,next);
@@ -576,7 +580,7 @@ function bindWheel(wheel,input){
  }
  const div=document.createElement('div');
  div.className=ex?.unit?'set home-set':'set';
- const stack=/^(Cable lateral raises|Reverse cable fly)( \(endurance\))?$/.test(ex?.name)?shoulderCableStack:undefined;
+ const stack=isRopePushdown(ex?.name)?ropePushdownStack:/^(Cable lateral raises|Reverse cable fly)( \(endurance\))?$/.test(ex?.name)?shoulderCableStack:undefined;
  const field=(kind,label,value,hidden=false)=>`<div class="wheel-field"${hidden?' hidden':''}>${hidden?'':`<label>${label}</label>${makeWheel(kind,value,kind==='weight'?stack:undefined)}`}<input type="hidden" value="${Number(value)||0}"></div>`;
  const label=ex?.unit==='sec'?'Seconds':ex?.unit==='min'?'Minutes':ex?.unit==='rounds'?'Rounds':'Reps';
  div.innerHTML=`<div class="setno">${sets.children.length+1}</div>${field('weight','Weight (lb)',ex?.unit?0:weight,Boolean(ex?.unit))}${field(ex?.unit||'reps',label+(ex?.perSide?' per side':''),reps)}<button class="btn danger" title="Remove set" aria-label="Remove set" onclick="this.parentElement.remove();renumberSets()">×</button>`;
@@ -590,7 +594,7 @@ function toggleStopwatch(){if(stopwatchInterval){clearInterval(stopwatchInterval
 function resetStopwatch(){if(stopwatchInterval){clearInterval(stopwatchInterval);stopwatchInterval=null}stopwatchSeconds=0;renderStopwatch();$('#stopwatchStart').textContent='Start'}
 function calibratedGoal(name,baseWeight,baseReps,baseSets){
  const ex=exByName(name)||{name,weight:baseWeight,reps:baseReps,sets:baseSets};
- const result=window.LiftLogCoachEngine.assessExercise(ex,logs.filter(l=>l.exercise===name).slice(0,8));
+ const result=window.LiftLogCoachEngine.assessExercise(isRopePushdown(name)?{...ex,weightOptions:ropePushdownStack.values}:ex,logs.filter(l=>l.exercise===name).slice(0,8));
  return{weight:result.weight,reps:result.reps,sets:result.sets,stage:result.status,reason:result.why,history:result.history};
 }
 function progression(name,baseWeight,baseReps,baseSets){const ex=exByName(name);if(activeProgram!=='current'&&ex&&!ex.unit&&!ex.weight&&!logs.some(l=>l.exercise===name))return {stage:'Start',text:ex.notes};if(ex?.unit)return{stage:'Building',text:ex.notes};const t=calibratedGoal(name,baseWeight,baseReps,baseSets);return{stage:t.stage,text:t.stage+' — next goal: '+(t.weight||'bodyweight')+(t.weight?' lb':'')+' for '+t.reps+' reps × '+t.sets+' sets. '+t.reason}}
@@ -620,4 +624,4 @@ let wasHidden=back.classList.contains('hidden');new MutationObserver(()=>{const 
 if('ResizeObserver'in window)new ResizeObserver(measure).observe(back);
 measure();setTimeout(measure,250);
 })();
-</script><script src="./coaching.js?v=8"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=4"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=47").catch(()=>{});</script></body></html>
+</script><script src="./coaching.js?v=8"></script><script src="./stopwatch-fix.js?v=1"></script><script src="./data-tools.js?v=4"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=48").catch(()=>{});</script></body></html>
