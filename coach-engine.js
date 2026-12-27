@@ -45,8 +45,15 @@
     why="You moved up in weight and completed all planned sets. Repeat this performance with clean form before increasing again.";
    }else if(workingWeight>0&&(meets(latestReps,repCeiling)||repeatedTarget)){
     const increment=/squat|leg press|deadlift|hip thrust/i.test(ex.name)?5:2.5;
-    weight=workingWeight+increment;reps=repFloor;status="Increase load";
-    why="You reached the top rep target or repeated the planned reps at this weight. Try the smallest available increase you can control.";
+    const options=Array.isArray(ex.weightOptions)?ex.weightOptions:null;
+    const next=options?options.find(v=>v>workingWeight):workingWeight+increment;
+    if(next===undefined){
+     weight=options.at(-1);reps=Math.max(repCeiling,lowest);status="Maintain top load";
+     why="You reached the top available machine weight. Maintain clean reps and controlled form instead of increasing the load.";
+    }else{
+     weight=next;reps=repFloor;status="Increase load";
+     why="You reached the top rep target or repeated the planned reps at this weight. Try the smallest available increase you can control.";
+    }
    }else if(meets(latestReps,repFloor)){
     reps=workingWeight>0?Math.min(repCeiling,lowest+1):lowest+(lowest<Math.max(20,repCeiling)?1:0);
     status=workingWeight>0?"Build reps":"Add reps";
