@@ -26,7 +26,7 @@
       ['Hip adduction machine',2,15,0,'Start at the lightest selectable load. Bring your knees together smoothly.'],
       ['Hip abduction machine',2,15,0,'Start at the lightest selectable load. Keep your hips steady.'],
       ['Seated calf raises',2,20,0,'Pause at the top and use the same loading convention as your log.',null,false,[15,20]],
-      ['Tibialis raises',2,15,0,'Lean on a wall, keep your heels planted, and raise your toes.','reps',false,[15,20]]
+      ['Tibialis raises (Hammer Strength)',3,15,5,"Sit with heels supported and ankles aligned with the pivot. Lift toes toward shins, pause, and lower slowly. Log added plate weight per side (not the 3 lb unloaded resistance). Increase by 2.5 lb per side when all 3 sets reach 20 clean reps; follow the machine's posted load limit.",null,false,[15,20]]
     ],
     'Fri · Upper Endurance & Muscle': [
       ['Chest press (endurance)',3,15,0,'Use a lighter load than in Upper Strength and stop before shoulder discomfort.',null,false,[12,15]],
