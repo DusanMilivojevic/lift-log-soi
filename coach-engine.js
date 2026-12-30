@@ -43,7 +43,7 @@
    if(raisedLoad&&meets(latestReps,repFloor)){
     reps=Math.max(repFloor,lowest);status="Confirm new load";
     why="You moved up in weight and completed all planned sets. Repeat this performance with clean form before increasing again.";
-   }else if(workingWeight>0&&(meets(latestReps,repCeiling)||repeatedTarget)){
+   }else if((workingWeight>0||Array.isArray(ex.weightOptions)&&ex.weightOptions.includes(0))&&(meets(latestReps,repCeiling)||repeatedTarget)){
     const increment=/squat|leg press|deadlift|hip thrust/i.test(ex.name)?5:2.5;
     const options=Array.isArray(ex.weightOptions)?ex.weightOptions:null;
     const next=options?options.find(v=>v>workingWeight):workingWeight+increment;
