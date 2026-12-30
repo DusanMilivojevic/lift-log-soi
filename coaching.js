@@ -56,6 +56,7 @@ const drillCues={
  'Hip adduction machine':['Bring knees together','Stay upright'],
  'Hip abduction machine':['Push knees apart','Keep hips still'],
  'Tibialis raises':['Heels planted','Lift toes'],
+ 'Tibialis raises (Hammer Strength)':['Align ankles with pivot','Lift toes','Lower slowly'],
  'Supine heel taps':['Keep back steady','Alternate heels'],
  'Finger band extensions':['Light band','Slow release'],
  'Kettlebell around the world':['Keep the bell close','10 circles each way'],
